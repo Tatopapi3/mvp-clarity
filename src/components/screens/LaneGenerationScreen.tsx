@@ -6,9 +6,10 @@ interface LaneGenerationScreenProps {
   lanes: MVPLane[];
   onEvaluate: () => void;
   onBack: () => void;
+  isLoading?: boolean;
 }
 
-export function LaneGenerationScreen({ lanes, onEvaluate, onBack }: LaneGenerationScreenProps) {
+export function LaneGenerationScreen({ lanes, onEvaluate, onBack, isLoading = false }: LaneGenerationScreenProps) {
   return (
     <div className="min-h-screen flex flex-col px-6 py-12 animate-fade-in">
       {/* Back button */}
@@ -78,8 +79,8 @@ export function LaneGenerationScreen({ lanes, onEvaluate, onBack }: LaneGenerati
         </div>
 
         {/* CTA */}
-        <Button variant="hero" onClick={onEvaluate}>
-          Evaluate tradeoffs
+        <Button variant="hero" onClick={onEvaluate} disabled={isLoading}>
+          {isLoading ? 'Evaluating...' : 'Evaluate tradeoffs'}
         </Button>
       </div>
     </div>

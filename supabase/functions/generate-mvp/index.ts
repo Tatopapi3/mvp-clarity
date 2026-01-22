@@ -1,0 +1,397 @@
+import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+};
+
+interface MVPLane {
+  id: string;
+  targetUser: string;
+  coreProblem: string;
+  primaryAction: string;
+}
+
+interface TradeoffRating {
+  level: "low" | "medium" | "high";
+  explanation: string;
+}
+
+interface LaneTradeoffs {
+  laneId: string;
+  userUrgency: TradeoffRating;
+  easeOfValidation: TradeoffRating;
+  scopeDiscipline: TradeoffRating;
+  differentiation: TradeoffRating;
+  founderLeverage: TradeoffRating;
+}
+
+interface CommitmentOutput {
+  targetUser: string;
+  coreProblem: string;
+  oneActionMVP: string;
+  notBuilding: string[];
+  biggestRisk: string;
+  nextStep: string;
+}
+
+interface MVPSlide {
+  title: string;
+  content: string[];
+}
+
+serve(async (req) => {
+  if (req.method === "OPTIONS") {
+    return new Response(null, { headers: corsHeaders });
+  }
+
+  try {
+    const { type, idea, lanes, selectedLane, commitment } = await req.json();
+    const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
+    
+    if (!LOVABLE_API_KEY) {
+      throw new Error("LOVABLE_API_KEY is not configured");
+    }
+
+    let systemPrompt = "";
+    let userPrompt = "";
+    let tools: any[] = [];
+    let toolChoice: any = undefined;
+
+    switch (type) {
+      case "lanes":
+        systemPrompt = `You are an expert product coach helping founders decide what MVP to build. 
+You help non-technical founders focus on what matters most by generating distinct MVP lanes.
+Each lane represents a different strategic starting point - not just feature variations.
+Be opinionated and push for clarity. The goal is to force a decision, not endless exploration.`;
+        
+        userPrompt = `Based on this founder's idea: "${idea}"
+
+Generate exactly 3 distinct MVP lanes. Each lane should represent a fundamentally different approach to solving the problem, targeting different users or addressing different aspects of the problem.
+
+Make each lane specific and actionable. Avoid vague descriptions.`;
+
+        tools = [{
+          type: "function",
+          function: {
+            name: "generate_lanes",
+            description: "Generate 3 distinct MVP lanes based on the founder's idea",
+            parameters: {
+              type: "object",
+              properties: {
+                lanes: {
+                  type: "array",
+                  items: {
+                    type: "object",
+                    properties: {
+                      id: { type: "string", description: "Unique identifier like lane-1, lane-2, lane-3" },
+                      targetUser: { type: "string", description: "Specific description of who this MVP is for" },
+                      coreProblem: { type: "string", description: "The specific problem this lane addresses" },
+                      primaryAction: { type: "string", description: "The one action users take in this MVP" }
+                    },
+                    required: ["id", "targetUser", "coreProblem", "primaryAction"],
+                    additionalProperties: false
+                  },
+                  minItems: 3,
+                  maxItems: 3
+                }
+              },
+              required: ["lanes"],
+              additionalProperties: false
+            }
+          }
+        }];
+        toolChoice = { type: "function", function: { name: "generate_lanes" } };
+        break;
+
+      case "tradeoffs":
+        systemPrompt = `You are an expert product coach evaluating MVP tradeoffs.
+Be honest and critical. Not every lane is equally strong.
+Evaluate each criterion independently and provide specific, actionable explanations.`;
+
+        userPrompt = `Evaluate these MVP lanes for a founder's idea: "${idea}"
+
+Lanes to evaluate:
+${lanes.map((l: MVPLane, i: number) => `
+Lane ${i + 1} (${l.id}):
+- Target User: ${l.targetUser}
+- Core Problem: ${l.coreProblem}
+- Primary Action: ${l.primaryAction}
+`).join("\n")}
+
+Rate each lane on these criteria:
+1. User Urgency: How immediate and painful is the problem?
+2. Ease of Validation: How quickly can this be tested with real users?
+3. Scope Discipline: How easy is it to keep this focused and avoid feature creep?
+4. Differentiation: How unique is this approach compared to existing solutions?
+5. Founder Leverage: Can a solo/small team build and maintain this?`;
+
+        tools = [{
+          type: "function",
+          function: {
+            name: "evaluate_tradeoffs",
+            description: "Evaluate each MVP lane on the 5 criteria",
+            parameters: {
+              type: "object",
+              properties: {
+                tradeoffs: {
+                  type: "array",
+                  items: {
+                    type: "object",
+                    properties: {
+                      laneId: { type: "string" },
+                      userUrgency: {
+                        type: "object",
+                        properties: {
+                          level: { type: "string", enum: ["low", "medium", "high"] },
+                          explanation: { type: "string", description: "Brief explanation (10-15 words)" }
+                        },
+                        required: ["level", "explanation"],
+                        additionalProperties: false
+                      },
+                      easeOfValidation: {
+                        type: "object",
+                        properties: {
+                          level: { type: "string", enum: ["low", "medium", "high"] },
+                          explanation: { type: "string" }
+                        },
+                        required: ["level", "explanation"],
+                        additionalProperties: false
+                      },
+                      scopeDiscipline: {
+                        type: "object",
+                        properties: {
+                          level: { type: "string", enum: ["low", "medium", "high"] },
+                          explanation: { type: "string" }
+                        },
+                        required: ["level", "explanation"],
+                        additionalProperties: false
+                      },
+                      differentiation: {
+                        type: "object",
+                        properties: {
+                          level: { type: "string", enum: ["low", "medium", "high"] },
+                          explanation: { type: "string" }
+                        },
+                        required: ["level", "explanation"],
+                        additionalProperties: false
+                      },
+                      founderLeverage: {
+                        type: "object",
+                        properties: {
+                          level: { type: "string", enum: ["low", "medium", "high"] },
+                          explanation: { type: "string" }
+                        },
+                        required: ["level", "explanation"],
+                        additionalProperties: false
+                      }
+                    },
+                    required: ["laneId", "userUrgency", "easeOfValidation", "scopeDiscipline", "differentiation", "founderLeverage"],
+                    additionalProperties: false
+                  }
+                }
+              },
+              required: ["tradeoffs"],
+              additionalProperties: false
+            }
+          }
+        }];
+        toolChoice = { type: "function", function: { name: "evaluate_tradeoffs" } };
+        break;
+
+      case "commitment":
+        systemPrompt = `You are an expert product coach helping founders commit to a clear MVP direction.
+Be specific and actionable. Push for focus and clarity.
+Help them understand what NOT to build as much as what to build.`;
+
+        userPrompt = `The founder has committed to this MVP lane:
+- Target User: ${selectedLane.targetUser}
+- Core Problem: ${selectedLane.coreProblem}
+- Primary Action: ${selectedLane.primaryAction}
+
+For the original idea: "${idea}"
+
+Generate a commitment document that includes:
+1. A refined target user description
+2. The core problem statement
+3. The one-action MVP definition
+4. 4 specific things they are NOT building (to maintain focus)
+5. The biggest risk to validate first
+6. A concrete next step they can take this week`;
+
+        tools = [{
+          type: "function",
+          function: {
+            name: "generate_commitment",
+            description: "Generate a commitment document for the chosen MVP lane",
+            parameters: {
+              type: "object",
+              properties: {
+                targetUser: { type: "string" },
+                coreProblem: { type: "string" },
+                oneActionMVP: { type: "string" },
+                notBuilding: { 
+                  type: "array", 
+                  items: { type: "string" },
+                  minItems: 4,
+                  maxItems: 4
+                },
+                biggestRisk: { type: "string" },
+                nextStep: { type: "string", description: "Specific, actionable step with timeline" }
+              },
+              required: ["targetUser", "coreProblem", "oneActionMVP", "notBuilding", "biggestRisk", "nextStep"],
+              additionalProperties: false
+            }
+          }
+        }];
+        toolChoice = { type: "function", function: { name: "generate_commitment" } };
+        break;
+
+      case "slides":
+        systemPrompt = `You are an expert at creating clear, compelling MVP pitch slides.
+Keep each slide focused on ONE idea. Use plain language.
+These slides should tell a story that builds toward action.`;
+
+        userPrompt = `Create 6 MVP prototype slides based on this commitment:
+- Target User: ${commitment.targetUser}
+- Core Problem: ${commitment.coreProblem}
+- One-Action MVP: ${commitment.oneActionMVP}
+- Not Building: ${commitment.notBuilding.join(", ")}
+- Biggest Risk: ${commitment.biggestRisk}
+- Next Step: ${commitment.nextStep}
+
+Create slides for:
+1. The Problem - Who and what pain
+2. Current Solutions - Why they fall short
+3. Our MVP Approach - The focused solution
+4. User Flow - Step by step journey
+5. Success Criteria - Measurable outcomes
+6. Next Validation Step - Immediate action`;
+
+        tools = [{
+          type: "function",
+          function: {
+            name: "generate_slides",
+            description: "Generate 6 MVP prototype slides",
+            parameters: {
+              type: "object",
+              properties: {
+                slides: {
+                  type: "array",
+                  items: {
+                    type: "object",
+                    properties: {
+                      title: { type: "string" },
+                      content: { 
+                        type: "array", 
+                        items: { type: "string" },
+                        description: "3-4 bullet points per slide"
+                      }
+                    },
+                    required: ["title", "content"],
+                    additionalProperties: false
+                  },
+                  minItems: 6,
+                  maxItems: 6
+                }
+              },
+              required: ["slides"],
+              additionalProperties: false
+            }
+          }
+        }];
+        toolChoice = { type: "function", function: { name: "generate_slides" } };
+        break;
+
+      case "spec":
+        systemPrompt = `You are an expert at writing clear, actionable MVP specifications.
+Be concise but complete. Focus on clarity and commitment.`;
+
+        userPrompt = `Create an MVP specification document based on this commitment:
+- Target User: ${commitment.targetUser}
+- Core Problem: ${commitment.coreProblem}
+- One-Action MVP: ${commitment.oneActionMVP}
+- Not Building: ${commitment.notBuilding.join(", ")}
+- Biggest Risk: ${commitment.biggestRisk}
+- Next Step: ${commitment.nextStep}
+
+Generate a comprehensive spec with problem statement, target user, MVP definition, what we're not building, success criteria, key assumptions, biggest risk, and next milestone.`;
+
+        tools = [{
+          type: "function",
+          function: {
+            name: "generate_spec",
+            description: "Generate an MVP specification document as markdown",
+            parameters: {
+              type: "object",
+              properties: {
+                spec: { type: "string", description: "Full markdown specification document" }
+              },
+              required: ["spec"],
+              additionalProperties: false
+            }
+          }
+        }];
+        toolChoice = { type: "function", function: { name: "generate_spec" } };
+        break;
+
+      default:
+        throw new Error(`Unknown type: ${type}`);
+    }
+
+    const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${LOVABLE_API_KEY}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        model: "google/gemini-3-flash-preview",
+        messages: [
+          { role: "system", content: systemPrompt },
+          { role: "user", content: userPrompt }
+        ],
+        tools,
+        tool_choice: toolChoice,
+      }),
+    });
+
+    if (!response.ok) {
+      if (response.status === 429) {
+        return new Response(JSON.stringify({ error: "Rate limit exceeded. Please try again in a moment." }), {
+          status: 429,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      if (response.status === 402) {
+        return new Response(JSON.stringify({ error: "AI credits exhausted. Please add credits to continue." }), {
+          status: 402,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      const errorText = await response.text();
+      console.error("AI gateway error:", response.status, errorText);
+      throw new Error("AI service error");
+    }
+
+    const data = await response.json();
+    const toolCall = data.choices?.[0]?.message?.tool_calls?.[0];
+    
+    if (!toolCall?.function?.arguments) {
+      throw new Error("No valid response from AI");
+    }
+
+    const result = JSON.parse(toolCall.function.arguments);
+
+    return new Response(JSON.stringify(result), {
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+
+  } catch (e) {
+    console.error("generate-mvp error:", e);
+    return new Response(JSON.stringify({ error: e instanceof Error ? e.message : "Unknown error" }), {
+      status: 500,
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+  }
+});

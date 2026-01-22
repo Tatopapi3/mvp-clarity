@@ -7,9 +7,10 @@ interface IdeaInputScreenProps {
   onContinue: (idea: string) => void;
   onBack: () => void;
   initialIdea?: string;
+  isLoading?: boolean;
 }
 
-export function IdeaInputScreen({ onContinue, onBack, initialIdea = '' }: IdeaInputScreenProps) {
+export function IdeaInputScreen({ onContinue, onBack, initialIdea = '', isLoading = false }: IdeaInputScreenProps) {
   const [idea, setIdea] = useState(initialIdea);
 
   const handleSubmit = () => {
@@ -60,10 +61,10 @@ export function IdeaInputScreen({ onContinue, onBack, initialIdea = '' }: IdeaIn
           <Button
             variant="hero"
             onClick={handleSubmit}
-            disabled={!idea.trim()}
+            disabled={!idea.trim() || isLoading}
             className="w-full"
           >
-            Continue
+            {isLoading ? 'Generating lanes...' : 'Continue'}
           </Button>
         </div>
       </div>
