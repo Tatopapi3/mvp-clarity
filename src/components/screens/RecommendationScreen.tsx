@@ -3,7 +3,7 @@ import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { MVPLane, LaneTradeoffs } from '@/types/mvp';
 import { LoadingOverlay } from '@/components/ui/loading-spinner';
-import { ArrowLeft, Check, Star, Users, AlertCircle, Zap } from 'lucide-react';
+import { ArrowLeft, Check, Star, Users, AlertCircle, Zap, Home } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 interface RecommendationScreenProps {
@@ -12,6 +12,7 @@ interface RecommendationScreenProps {
   recommendedLaneId: string;
   onCommit: (laneId: string, overrideReason?: string) => void;
   onBack: () => void;
+  onHome: () => void;
   isLoading?: boolean;
 }
 
@@ -21,6 +22,7 @@ export function RecommendationScreen({
   recommendedLaneId, 
   onCommit, 
   onBack,
+  onHome,
   isLoading = false
 }: RecommendationScreenProps) {
   const [selectedLaneId, setSelectedLaneId] = useState(recommendedLaneId);
@@ -45,14 +47,23 @@ export function RecommendationScreen({
     <>
       {isLoading && <LoadingOverlay text="Generating commitment..." />}
       <div className="min-h-screen flex flex-col px-6 py-12 animate-fade-in">
-      {/* Back button */}
-      <button
-        onClick={onBack}
-        className="inline-flex items-center text-muted-foreground hover:text-foreground transition-colors mb-8"
-      >
-        <ArrowLeft className="w-4 h-4 mr-2" />
-        Back
-      </button>
+      {/* Navigation buttons */}
+      <div className="flex items-center justify-between mb-8">
+        <button
+          onClick={onBack}
+          className="inline-flex items-center text-muted-foreground hover:text-foreground transition-colors"
+        >
+          <ArrowLeft className="w-4 h-4 mr-2" />
+          Back
+        </button>
+        <button
+          onClick={onHome}
+          className="inline-flex items-center text-muted-foreground hover:text-foreground transition-colors"
+        >
+          <Home className="w-4 h-4 mr-2" />
+          Home
+        </button>
+      </div>
 
       <div className="flex-1 flex flex-col items-center max-w-3xl mx-auto w-full">
         {/* Progress indicator */}

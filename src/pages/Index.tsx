@@ -167,6 +167,7 @@ const Index = () => {
           <IdeaInputScreen 
             onContinue={handleIdeaSubmit}
             onBack={() => handleBack('landing')}
+            onHome={handleStartOver}
             initialIdea={state.idea}
             isLoading={isLoading}
           />
@@ -178,6 +179,7 @@ const Index = () => {
             lanes={state.lanes}
             onEvaluate={handleEvaluate}
             onBack={() => handleBack('idea-input')}
+            onHome={handleStartOver}
             isLoading={isLoading}
           />
         );
@@ -189,6 +191,7 @@ const Index = () => {
             tradeoffs={state.tradeoffs}
             onRecommendation={handleRecommendation}
             onBack={() => handleBack('lane-generation')}
+            onHome={handleStartOver}
           />
         );
       
@@ -200,6 +203,7 @@ const Index = () => {
             recommendedLaneId={state.recommendedLaneId}
             onCommit={handleCommit}
             onBack={() => handleBack('tradeoff-evaluation')}
+            onHome={handleStartOver}
             isLoading={isLoading}
           />
         );
@@ -211,6 +215,7 @@ const Index = () => {
             onGenerateSpec={handleGenerateSpec}
             onCreateSlides={handleCreateSlides}
             onStartOver={handleStartOver}
+            onHome={handleStartOver}
             isLoading={isLoading}
           />
         ) : null;
@@ -220,6 +225,7 @@ const Index = () => {
           <SlidesScreen 
             slides={state.slides}
             onBack={() => handleBack('commitment-output')}
+            onHome={handleStartOver}
           />
         );
       
@@ -228,6 +234,7 @@ const Index = () => {
           <SpecScreen 
             spec={spec}
             onBack={() => handleBack('commitment-output')}
+            onHome={handleStartOver}
           />
         );
       

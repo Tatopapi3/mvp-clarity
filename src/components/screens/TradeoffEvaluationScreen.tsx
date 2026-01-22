@@ -1,6 +1,6 @@
 import { Button } from '@/components/ui/button';
 import { MVPLane, LaneTradeoffs } from '@/types/mvp';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Home } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 interface TradeoffEvaluationScreenProps {
@@ -8,6 +8,7 @@ interface TradeoffEvaluationScreenProps {
   tradeoffs: LaneTradeoffs[];
   onRecommendation: () => void;
   onBack: () => void;
+  onHome: () => void;
 }
 
 const criteria = [
@@ -39,17 +40,26 @@ function RatingBadge({ level, explanation }: { level: 'low' | 'medium' | 'high';
   );
 }
 
-export function TradeoffEvaluationScreen({ lanes, tradeoffs, onRecommendation, onBack }: TradeoffEvaluationScreenProps) {
+export function TradeoffEvaluationScreen({ lanes, tradeoffs, onRecommendation, onBack, onHome }: TradeoffEvaluationScreenProps) {
   return (
     <div className="min-h-screen flex flex-col px-6 py-12 animate-fade-in">
-      {/* Back button */}
-      <button
-        onClick={onBack}
-        className="inline-flex items-center text-muted-foreground hover:text-foreground transition-colors mb-8"
-      >
-        <ArrowLeft className="w-4 h-4 mr-2" />
-        Back
-      </button>
+      {/* Navigation buttons */}
+      <div className="flex items-center justify-between mb-8">
+        <button
+          onClick={onBack}
+          className="inline-flex items-center text-muted-foreground hover:text-foreground transition-colors"
+        >
+          <ArrowLeft className="w-4 h-4 mr-2" />
+          Back
+        </button>
+        <button
+          onClick={onHome}
+          className="inline-flex items-center text-muted-foreground hover:text-foreground transition-colors"
+        >
+          <Home className="w-4 h-4 mr-2" />
+          Home
+        </button>
+      </div>
 
       <div className="flex-1 flex flex-col items-center max-w-5xl mx-auto w-full">
         {/* Progress indicator */}

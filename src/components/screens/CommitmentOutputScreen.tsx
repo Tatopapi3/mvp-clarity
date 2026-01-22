@@ -11,7 +11,8 @@ import {
   FileText,
   Presentation,
   RefreshCw,
-  Check
+  Check,
+  Home
 } from 'lucide-react';
 
 interface CommitmentOutputScreenProps {
@@ -19,6 +20,7 @@ interface CommitmentOutputScreenProps {
   onGenerateSpec: () => void;
   onCreateSlides: () => void;
   onStartOver: () => void;
+  onHome: () => void;
   isLoading?: boolean;
 }
 
@@ -27,12 +29,23 @@ export function CommitmentOutputScreen({
   onGenerateSpec, 
   onCreateSlides, 
   onStartOver,
+  onHome,
   isLoading = false
 }: CommitmentOutputScreenProps) {
   return (
     <>
       {isLoading && <LoadingOverlay text="Generating content..." />}
       <div className="min-h-screen flex flex-col px-6 py-12 animate-fade-in">
+      {/* Home button */}
+      <div className="flex justify-end mb-8">
+        <button
+          onClick={onHome}
+          className="inline-flex items-center text-muted-foreground hover:text-foreground transition-colors"
+        >
+          <Home className="w-4 h-4 mr-2" />
+          Home
+        </button>
+      </div>
       <div className="flex-1 flex flex-col items-center max-w-3xl mx-auto w-full">
         {/* Success indicator */}
         <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-success/10 text-success mb-8">
