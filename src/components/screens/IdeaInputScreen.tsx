@@ -2,15 +2,17 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { LoadingOverlay } from '@/components/ui/loading-spinner';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Home } from 'lucide-react';
+
 interface IdeaInputScreenProps {
   onContinue: (idea: string) => void;
   onBack: () => void;
+  onHome: () => void;
   initialIdea?: string;
   isLoading?: boolean;
 }
 
-export function IdeaInputScreen({ onContinue, onBack, initialIdea = '', isLoading = false }: IdeaInputScreenProps) {
+export function IdeaInputScreen({ onContinue, onBack, onHome, initialIdea = '', isLoading = false }: IdeaInputScreenProps) {
   const [idea, setIdea] = useState(initialIdea);
 
   const handleSubmit = () => {
@@ -23,14 +25,23 @@ export function IdeaInputScreen({ onContinue, onBack, initialIdea = '', isLoadin
     <>
       {isLoading && <LoadingOverlay text="Generating MVP lanes..." />}
       <div className="min-h-screen flex flex-col px-6 py-12 animate-fade-in">
-      {/* Back button */}
-      <button
-        onClick={onBack}
-        className="inline-flex items-center text-muted-foreground hover:text-foreground transition-colors mb-8"
-      >
-        <ArrowLeft className="w-4 h-4 mr-2" />
-        Back
-      </button>
+      {/* Navigation buttons */}
+      <div className="flex items-center justify-between mb-8">
+        <button
+          onClick={onBack}
+          className="inline-flex items-center text-muted-foreground hover:text-foreground transition-colors"
+        >
+          <ArrowLeft className="w-4 h-4 mr-2" />
+          Back
+        </button>
+        <button
+          onClick={onHome}
+          className="inline-flex items-center text-muted-foreground hover:text-foreground transition-colors"
+        >
+          <Home className="w-4 h-4 mr-2" />
+          Home
+        </button>
+      </div>
 
       <div className="flex-1 flex flex-col items-center justify-center max-w-2xl mx-auto w-full">
         {/* Progress indicator */}
