@@ -11,6 +11,7 @@ interface RecommendationScreenProps {
   recommendedLaneId: string;
   onCommit: (laneId: string, overrideReason?: string) => void;
   onBack: () => void;
+  isLoading?: boolean;
 }
 
 export function RecommendationScreen({ 
@@ -18,7 +19,8 @@ export function RecommendationScreen({
   tradeoffs, 
   recommendedLaneId, 
   onCommit, 
-  onBack 
+  onBack,
+  isLoading = false
 }: RecommendationScreenProps) {
   const [selectedLaneId, setSelectedLaneId] = useState(recommendedLaneId);
   const [showOverride, setShowOverride] = useState(false);
@@ -112,9 +114,9 @@ export function RecommendationScreen({
         {/* Override section */}
         {!showOverride ? (
           <div className="flex flex-col sm:flex-row gap-4 w-full">
-            <Button variant="hero" onClick={handleCommit} className="flex-1">
+            <Button variant="hero" onClick={handleCommit} disabled={isLoading} className="flex-1">
               <Check className="w-4 h-4 mr-2" />
-              Commit to this lane
+              {isLoading ? 'Generating...' : 'Commit to this lane'}
             </Button>
             <Button variant="subtle" onClick={handleOverride} className="flex-1">
               Override and choose another
@@ -164,10 +166,10 @@ export function RecommendationScreen({
               <Button 
                 variant="hero" 
                 onClick={handleCommit} 
-                disabled={selectedLaneId !== recommendedLaneId && !overrideReason.trim()}
+                disabled={(selectedLaneId !== recommendedLaneId && !overrideReason.trim()) || isLoading}
                 className="flex-1"
               >
-                Commit to Lane {lanes.findIndex(l => l.id === selectedLaneId) + 1}
+                {isLoading ? 'Generating...' : `Commit to Lane ${lanes.findIndex(l => l.id === selectedLaneId) + 1}`}
               </Button>
             </div>
           </div>

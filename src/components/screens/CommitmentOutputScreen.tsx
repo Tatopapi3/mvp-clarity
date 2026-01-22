@@ -18,13 +18,15 @@ interface CommitmentOutputScreenProps {
   onGenerateSpec: () => void;
   onCreateSlides: () => void;
   onStartOver: () => void;
+  isLoading?: boolean;
 }
 
 export function CommitmentOutputScreen({ 
   commitment, 
   onGenerateSpec, 
   onCreateSlides, 
-  onStartOver 
+  onStartOver,
+  isLoading = false
 }: CommitmentOutputScreenProps) {
   return (
     <div className="min-h-screen flex flex-col px-6 py-12 animate-fade-in">
@@ -122,13 +124,13 @@ export function CommitmentOutputScreen({
         {/* Action buttons */}
         <div className="w-full space-y-4">
           <div className="grid gap-4 md:grid-cols-2">
-            <Button variant="hero" onClick={onGenerateSpec} className="w-full">
+            <Button variant="hero" onClick={onGenerateSpec} disabled={isLoading} className="w-full">
               <FileText className="w-4 h-4 mr-2" />
-              Generate shareable MVP spec
+              {isLoading ? 'Generating...' : 'Generate shareable MVP spec'}
             </Button>
-            <Button variant="accent" onClick={onCreateSlides} className="w-full">
+            <Button variant="accent" onClick={onCreateSlides} disabled={isLoading} className="w-full">
               <Presentation className="w-4 h-4 mr-2" />
-              Create MVP prototype slides
+              {isLoading ? 'Generating...' : 'Create MVP prototype slides'}
             </Button>
           </div>
           <Button variant="ghost" onClick={onStartOver} className="w-full text-muted-foreground">
