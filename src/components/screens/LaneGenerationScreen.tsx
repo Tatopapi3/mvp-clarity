@@ -1,5 +1,6 @@
 import { Button } from '@/components/ui/button';
 import { MVPLane } from '@/types/mvp';
+import { LoadingOverlay } from '@/components/ui/loading-spinner';
 import { ArrowLeft, Users, AlertCircle, Zap } from 'lucide-react';
 
 interface LaneGenerationScreenProps {
@@ -11,7 +12,9 @@ interface LaneGenerationScreenProps {
 
 export function LaneGenerationScreen({ lanes, onEvaluate, onBack, isLoading = false }: LaneGenerationScreenProps) {
   return (
-    <div className="min-h-screen flex flex-col px-6 py-12 animate-fade-in">
+    <>
+      {isLoading && <LoadingOverlay text="Evaluating tradeoffs..." />}
+      <div className="min-h-screen flex flex-col px-6 py-12 animate-fade-in">
       {/* Back button */}
       <button
         onClick={onBack}
@@ -80,9 +83,10 @@ export function LaneGenerationScreen({ lanes, onEvaluate, onBack, isLoading = fa
 
         {/* CTA */}
         <Button variant="hero" onClick={onEvaluate} disabled={isLoading}>
-          {isLoading ? 'Evaluating...' : 'Evaluate tradeoffs'}
+          Evaluate tradeoffs
         </Button>
       </div>
     </div>
+    </>
   );
 }

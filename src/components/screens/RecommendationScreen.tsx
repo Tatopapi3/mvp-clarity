@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { MVPLane, LaneTradeoffs } from '@/types/mvp';
+import { LoadingOverlay } from '@/components/ui/loading-spinner';
 import { ArrowLeft, Check, Star, Users, AlertCircle, Zap } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -41,7 +42,9 @@ export function RecommendationScreen({
   };
 
   return (
-    <div className="min-h-screen flex flex-col px-6 py-12 animate-fade-in">
+    <>
+      {isLoading && <LoadingOverlay text="Generating commitment..." />}
+      <div className="min-h-screen flex flex-col px-6 py-12 animate-fade-in">
       {/* Back button */}
       <button
         onClick={onBack}
@@ -116,9 +119,9 @@ export function RecommendationScreen({
           <div className="flex flex-col sm:flex-row gap-4 w-full">
             <Button variant="hero" onClick={handleCommit} disabled={isLoading} className="flex-1">
               <Check className="w-4 h-4 mr-2" />
-              {isLoading ? 'Generating...' : 'Commit to this lane'}
+              Commit to this lane
             </Button>
-            <Button variant="subtle" onClick={handleOverride} className="flex-1">
+            <Button variant="subtle" onClick={handleOverride} disabled={isLoading} className="flex-1">
               Override and choose another
             </Button>
           </div>
@@ -160,7 +163,7 @@ export function RecommendationScreen({
             )}
 
             <div className="flex gap-4">
-              <Button variant="subtle" onClick={() => setShowOverride(false)} className="flex-1">
+              <Button variant="subtle" onClick={() => setShowOverride(false)} disabled={isLoading} className="flex-1">
                 Cancel
               </Button>
               <Button 
@@ -169,12 +172,13 @@ export function RecommendationScreen({
                 disabled={(selectedLaneId !== recommendedLaneId && !overrideReason.trim()) || isLoading}
                 className="flex-1"
               >
-                {isLoading ? 'Generating...' : `Commit to Lane ${lanes.findIndex(l => l.id === selectedLaneId) + 1}`}
+                {`Commit to Lane ${lanes.findIndex(l => l.id === selectedLaneId) + 1}`}
               </Button>
             </div>
           </div>
         )}
       </div>
     </div>
+    </>
   );
 }

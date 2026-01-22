@@ -1,5 +1,6 @@
 import { Button } from '@/components/ui/button';
 import { CommitmentOutput } from '@/types/mvp';
+import { LoadingOverlay } from '@/components/ui/loading-spinner';
 import { 
   Users, 
   AlertCircle, 
@@ -29,7 +30,9 @@ export function CommitmentOutputScreen({
   isLoading = false
 }: CommitmentOutputScreenProps) {
   return (
-    <div className="min-h-screen flex flex-col px-6 py-12 animate-fade-in">
+    <>
+      {isLoading && <LoadingOverlay text="Generating content..." />}
+      <div className="min-h-screen flex flex-col px-6 py-12 animate-fade-in">
       <div className="flex-1 flex flex-col items-center max-w-3xl mx-auto w-full">
         {/* Success indicator */}
         <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-success/10 text-success mb-8">
@@ -126,19 +129,20 @@ export function CommitmentOutputScreen({
           <div className="grid gap-4 md:grid-cols-2">
             <Button variant="hero" onClick={onGenerateSpec} disabled={isLoading} className="w-full">
               <FileText className="w-4 h-4 mr-2" />
-              {isLoading ? 'Generating...' : 'Generate shareable MVP spec'}
+              Generate shareable MVP spec
             </Button>
             <Button variant="accent" onClick={onCreateSlides} disabled={isLoading} className="w-full">
               <Presentation className="w-4 h-4 mr-2" />
-              {isLoading ? 'Generating...' : 'Create MVP prototype slides'}
+              Create MVP prototype slides
             </Button>
           </div>
-          <Button variant="ghost" onClick={onStartOver} className="w-full text-muted-foreground">
+          <Button variant="ghost" onClick={onStartOver} disabled={isLoading} className="w-full text-muted-foreground">
             <RefreshCw className="w-4 h-4 mr-2" />
             Start over with a new idea
           </Button>
         </div>
       </div>
     </div>
+    </>
   );
 }
