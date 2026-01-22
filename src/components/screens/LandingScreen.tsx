@@ -1,13 +1,12 @@
 import { Button } from '@/components/ui/button';
 import { Sparkles } from 'lucide-react';
-
 interface LandingScreenProps {
   onStart: () => void;
 }
-
-export function LandingScreen({ onStart }: LandingScreenProps) {
-  return (
-    <div className="min-h-screen flex flex-col items-center justify-center px-6 animate-fade-in">
+export function LandingScreen({
+  onStart
+}: LandingScreenProps) {
+  return <div className="min-h-screen flex flex-col items-center justify-center px-6 animate-fade-in text-muted-foreground bg-muted">
       <div className="max-w-2xl text-center space-y-8">
         {/* Icon */}
         <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-accent/10 text-accent mb-4">
@@ -42,6 +41,5 @@ export function LandingScreen({ onStart }: LandingScreenProps) {
           Builders don't fail because they can't build. They fail because they can't decide what matters.
         </p>
       </div>
-    </div>
-  );
+    </div>;
 }
