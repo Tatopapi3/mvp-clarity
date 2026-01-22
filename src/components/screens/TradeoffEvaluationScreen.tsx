@@ -78,8 +78,9 @@ export function TradeoffEvaluationScreen({ lanes, tradeoffs, onRecommendation, o
                   Criteria
                 </th>
                 {lanes.map((lane, index) => (
-                  <th key={lane.id} className="text-center py-4 px-4 text-sm font-medium text-foreground border-b border-border">
-                    Lane {index + 1}
+                  <th key={lane.id} className="text-center py-4 px-4 border-b border-border max-w-[200px]">
+                    <div className="text-sm font-medium text-foreground">Lane {index + 1}</div>
+                    <div className="text-xs text-muted-foreground mt-1 line-clamp-2">{lane.targetUser}</div>
                   </th>
                 ))}
               </tr>
