@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
+import { LoadingOverlay } from '@/components/ui/loading-spinner';
 import { ArrowLeft } from 'lucide-react';
-
 interface IdeaInputScreenProps {
   onContinue: (idea: string) => void;
   onBack: () => void;
@@ -20,7 +20,9 @@ export function IdeaInputScreen({ onContinue, onBack, initialIdea = '', isLoadin
   };
 
   return (
-    <div className="min-h-screen flex flex-col px-6 py-12 animate-fade-in">
+    <>
+      {isLoading && <LoadingOverlay text="Generating MVP lanes..." />}
+      <div className="min-h-screen flex flex-col px-6 py-12 animate-fade-in">
       {/* Back button */}
       <button
         onClick={onBack}
@@ -64,10 +66,11 @@ export function IdeaInputScreen({ onContinue, onBack, initialIdea = '', isLoadin
             disabled={!idea.trim() || isLoading}
             className="w-full"
           >
-            {isLoading ? 'Generating lanes...' : 'Continue'}
+            Continue
           </Button>
         </div>
       </div>
     </div>
+    </>
   );
 }
