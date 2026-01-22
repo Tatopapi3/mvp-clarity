@@ -1,0 +1,87 @@
+import { Button } from '@/components/ui/button';
+import { MVPLane } from '@/types/mvp';
+import { ArrowLeft, Users, AlertCircle, Zap } from 'lucide-react';
+
+interface LaneGenerationScreenProps {
+  lanes: MVPLane[];
+  onEvaluate: () => void;
+  onBack: () => void;
+}
+
+export function LaneGenerationScreen({ lanes, onEvaluate, onBack }: LaneGenerationScreenProps) {
+  return (
+    <div className="min-h-screen flex flex-col px-6 py-12 animate-fade-in">
+      {/* Back button */}
+      <button
+        onClick={onBack}
+        className="inline-flex items-center text-muted-foreground hover:text-foreground transition-colors mb-8"
+      >
+        <ArrowLeft className="w-4 h-4 mr-2" />
+        Back
+      </button>
+
+      <div className="flex-1 flex flex-col items-center max-w-4xl mx-auto w-full">
+        {/* Progress indicator */}
+        <div className="flex items-center gap-2 mb-12">
+          <div className="w-8 h-1 rounded-full bg-accent" />
+          <div className="w-8 h-1 rounded-full bg-accent" />
+          <div className="w-8 h-1 rounded-full bg-muted" />
+          <div className="w-8 h-1 rounded-full bg-muted" />
+        </div>
+
+        {/* Title */}
+        <h2 className="text-3xl md:text-4xl font-semibold text-foreground text-center mb-4">
+          Here are your MVP lanes
+        </h2>
+
+        <p className="text-muted-foreground text-center mb-12 max-w-xl">
+          These are different starting points, not final products. Each represents a focused way to begin.
+        </p>
+
+        {/* Lane cards */}
+        <div className="grid gap-6 w-full md:grid-cols-3 mb-12">
+          {lanes.map((lane, index) => (
+            <div
+              key={lane.id}
+              className="card-elevated p-6 space-y-4 animate-slide-up"
+              style={{ animationDelay: `${index * 100}ms` }}
+            >
+              <div className="text-sm font-medium text-accent">Lane {index + 1}</div>
+              
+              <div className="space-y-3">
+                <div className="flex items-start gap-3">
+                  <Users className="w-4 h-4 text-muted-foreground mt-1 flex-shrink-0" />
+                  <div>
+                    <div className="text-xs text-muted-foreground uppercase tracking-wide mb-1">Target User</div>
+                    <p className="text-sm text-foreground">{lane.targetUser}</p>
+                  </div>
+                </div>
+
+                <div className="flex items-start gap-3">
+                  <AlertCircle className="w-4 h-4 text-muted-foreground mt-1 flex-shrink-0" />
+                  <div>
+                    <div className="text-xs text-muted-foreground uppercase tracking-wide mb-1">Core Problem</div>
+                    <p className="text-sm text-foreground">{lane.coreProblem}</p>
+                  </div>
+                </div>
+
+                <div className="flex items-start gap-3">
+                  <Zap className="w-4 h-4 text-muted-foreground mt-1 flex-shrink-0" />
+                  <div>
+                    <div className="text-xs text-muted-foreground uppercase tracking-wide mb-1">Primary Action</div>
+                    <p className="text-sm text-foreground">{lane.primaryAction}</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* CTA */}
+        <Button variant="hero" onClick={onEvaluate}>
+          Evaluate tradeoffs
+        </Button>
+      </div>
+    </div>
+  );
+}
