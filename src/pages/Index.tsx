@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import { AppState, AppStep, MVPLane, LaneTradeoffs, CommitmentOutput, MVPSlide } from '@/types/mvp';
 import { 
   generateLanes, 
@@ -10,9 +10,10 @@ import {
 } from '@/lib/api';
 import { toast } from 'sonner';
 import { useAuth } from '@/contexts/AuthContext';
+import { useMVPSessions, MVPSession } from '@/hooks/use-mvp-sessions';
 
 import { AuthScreen } from '@/components/screens/AuthScreen';
-import { LandingScreen } from '@/components/screens/LandingScreen';
+import { SessionsListScreen } from '@/components/screens/SessionsListScreen';
 import { IdeaInputScreen } from '@/components/screens/IdeaInputScreen';
 import { LaneGenerationScreen } from '@/components/screens/LaneGenerationScreen';
 import { TradeoffEvaluationScreen } from '@/components/screens/TradeoffEvaluationScreen';
@@ -39,40 +40,114 @@ const Index = () => {
   const [state, setState] = useState<AppState>(initialState);
   const [spec, setSpec] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  
+  const {
+    sessions,
+    currentSessionId,
+    setCurrentSessionId,
+    isLoading: sessionsLoading,
+    createSession,
+    updateSession,
+    deleteSession,
+    loadSession,
+    getSession,
+    fetchSessions,
+  } = useMVPSessions();
+
+  // Sync state changes to database
+  const syncToDatabase = useCallback(async (
+    step: AppStep,
+    updates: Partial<{
+      lanes: MVPLane[];
+      tradeoffs: LaneTradeoffs[];
+      selected_lane: MVPLane;
+      commitment: CommitmentOutput;
+      slides: MVPSlide[];
+      spec: string;
+    }>
+  ) => {
+    if (!currentSessionId) return;
+    
+    await updateSession(currentSessionId, {
+      current_step: step,
+      ...updates,
+    });
+  }, [currentSessionId, updateSession]);
 
   const handleSignOut = useCallback(async () => {
     await signOut();
     setState(initialState);
     setSpec('');
+    setCurrentSessionId(null);
     toast.success('Signed out successfully');
-  }, [signOut]);
+  }, [signOut, setCurrentSessionId]);
 
   const setStep = useCallback((step: AppStep) => {
     setState(prev => ({ ...prev, step }));
   }, []);
 
-  // Landing -> Idea Input
-  const handleStart = useCallback(() => {
-    setStep('idea-input');
-  }, [setStep]);
+  // Sessions List -> New Session / Idea Input
+  const handleNewSession = useCallback(() => {
+    setState({ ...initialState, step: 'idea-input' });
+    setCurrentSessionId(null);
+    setSpec('');
+  }, [setCurrentSessionId]);
+
+  // Load an existing session
+  const handleLoadSession = useCallback((session: MVPSession) => {
+    const sessionState = loadSession(session);
+    
+    setState({
+      step: sessionState.currentStep === 'landing' ? 'idea-input' : sessionState.currentStep,
+      idea: sessionState.idea,
+      lanes: sessionState.lanes,
+      tradeoffs: sessionState.tradeoffs,
+      recommendedLaneId: sessionState.tradeoffs.length > 0 
+        ? getRecommendedLaneId(sessionState.tradeoffs) 
+        : '',
+      selectedLaneId: sessionState.selectedLane?.id || '',
+      overrideReason: '',
+      commitment: sessionState.commitment,
+      slides: sessionState.slides,
+    });
+    
+    setSpec(sessionState.spec);
+    setCurrentSessionId(session.id);
+  }, [loadSession, setCurrentSessionId]);
 
   // Idea Input -> Lane Generation
   const handleIdeaSubmit = useCallback(async (idea: string) => {
     setIsLoading(true);
     try {
+      // Create session if not exists
+      let sessionId = currentSessionId;
+      if (!sessionId) {
+        sessionId = await createSession(idea);
+        if (!sessionId) throw new Error('Failed to create session');
+      } else {
+        // Update existing session with new idea
+        await updateSession(sessionId, { idea });
+      }
+
       const lanes = await generateLanes(idea);
+      
       setState(prev => ({
         ...prev,
         idea,
         lanes,
         step: 'lane-generation',
       }));
+
+      await updateSession(sessionId, {
+        current_step: 'lane-generation',
+        lanes,
+      });
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Failed to generate lanes');
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [currentSessionId, createSession, updateSession]);
 
   // Lane Generation -> Tradeoff Evaluation
   const handleEvaluate = useCallback(async () => {
@@ -80,23 +155,27 @@ const Index = () => {
     try {
       const tradeoffs = await generateTradeoffs(state.idea, state.lanes);
       const recommendedLaneId = getRecommendedLaneId(tradeoffs);
+      
       setState(prev => ({
         ...prev,
         tradeoffs,
         recommendedLaneId,
         step: 'tradeoff-evaluation',
       }));
+
+      await syncToDatabase('tradeoff-evaluation', { tradeoffs });
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Failed to evaluate tradeoffs');
     } finally {
       setIsLoading(false);
     }
-  }, [state.idea, state.lanes]);
+  }, [state.idea, state.lanes, syncToDatabase]);
 
   // Tradeoff Evaluation -> Recommendation
-  const handleRecommendation = useCallback(() => {
+  const handleRecommendation = useCallback(async () => {
     setStep('recommendation');
-  }, [setStep]);
+    await syncToDatabase('recommendation', {});
+  }, [setStep, syncToDatabase]);
 
   // Recommendation -> Commitment Output
   const handleCommit = useCallback(async (laneId: string, overrideReason?: string) => {
@@ -114,12 +193,17 @@ const Index = () => {
         commitment,
         step: 'commitment-output',
       }));
+
+      await syncToDatabase('commitment-output', {
+        selected_lane: selectedLane,
+        commitment,
+      });
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Failed to generate commitment');
     } finally {
       setIsLoading(false);
     }
-  }, [state.lanes, state.idea]);
+  }, [state.lanes, state.idea, syncToDatabase]);
 
   // Commitment Output -> Slides
   const handleCreateSlides = useCallback(async () => {
@@ -128,17 +212,20 @@ const Index = () => {
     setIsLoading(true);
     try {
       const slides = await generateSlides(state.commitment);
+      
       setState(prev => ({
         ...prev,
         slides,
         step: 'slides',
       }));
+
+      await syncToDatabase('slides', { slides });
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Failed to generate slides');
     } finally {
       setIsLoading(false);
     }
-  }, [state.commitment]);
+  }, [state.commitment, syncToDatabase]);
 
   // Commitment Output -> Spec
   const handleGenerateSpec = useCallback(async () => {
@@ -149,25 +236,34 @@ const Index = () => {
       const specContent = await generateSpec(state.commitment);
       setSpec(specContent);
       setStep('spec');
+
+      await syncToDatabase('spec', { spec: specContent });
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Failed to generate spec');
     } finally {
       setIsLoading(false);
     }
-  }, [state.commitment, setStep]);
+  }, [state.commitment, setStep, syncToDatabase]);
 
-  // Reset
+  // Reset - go back to sessions list
   const handleStartOver = useCallback(() => {
     setState(initialState);
     setSpec('');
-  }, []);
+    setCurrentSessionId(null);
+  }, [setCurrentSessionId]);
 
   // Back navigation
   const handleBack = useCallback((toStep: AppStep) => {
-    setStep(toStep);
-  }, [setStep]);
+    if (toStep === 'landing') {
+      handleStartOver();
+    } else {
+      setStep(toStep);
+      if (currentSessionId) {
+        updateSession(currentSessionId, { current_step: toStep });
+      }
+    }
+  }, [setStep, handleStartOver, currentSessionId, updateSession]);
 
-  // Render current screen
   // Show loading spinner while checking auth
   if (authLoading) {
     return (
@@ -183,10 +279,21 @@ const Index = () => {
   }
 
   const renderScreen = () => {
+    // Show sessions list when on landing step
+    if (state.step === 'landing') {
+      return (
+        <SessionsListScreen
+          sessions={sessions}
+          isLoading={sessionsLoading}
+          onNewSession={handleNewSession}
+          onLoadSession={handleLoadSession}
+          onDeleteSession={deleteSession}
+          onSignOut={handleSignOut}
+        />
+      );
+    }
+
     switch (state.step) {
-      case 'landing':
-        return <LandingScreen onStart={handleStart} onSignOut={handleSignOut} />;
-      
       case 'idea-input':
         return (
           <IdeaInputScreen 
@@ -264,7 +371,16 @@ const Index = () => {
         );
       
       default:
-        return <LandingScreen onStart={handleStart} />;
+        return (
+          <SessionsListScreen
+            sessions={sessions}
+            isLoading={sessionsLoading}
+            onNewSession={handleNewSession}
+            onLoadSession={handleLoadSession}
+            onDeleteSession={deleteSession}
+            onSignOut={handleSignOut}
+          />
+        );
     }
   };
 

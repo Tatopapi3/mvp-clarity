@@ -14,6 +14,54 @@ export type Database = {
   }
   public: {
     Tables: {
+      mvp_sessions: {
+        Row: {
+          commitment: Json | null
+          created_at: string
+          current_step: string
+          id: string
+          idea: string
+          lanes: Json | null
+          selected_lane: Json | null
+          slides: Json | null
+          spec: string | null
+          title: string
+          tradeoffs: Json | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          commitment?: Json | null
+          created_at?: string
+          current_step?: string
+          id?: string
+          idea: string
+          lanes?: Json | null
+          selected_lane?: Json | null
+          slides?: Json | null
+          spec?: string | null
+          title?: string
+          tradeoffs?: Json | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          commitment?: Json | null
+          created_at?: string
+          current_step?: string
+          id?: string
+          idea?: string
+          lanes?: Json | null
+          selected_lane?: Json | null
+          slides?: Json | null
+          spec?: string | null
+          title?: string
+          tradeoffs?: Json | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           avatar_url: string | null
