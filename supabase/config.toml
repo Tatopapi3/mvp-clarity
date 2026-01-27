@@ -1,1 +1,4 @@
 project_id = "theunnjsxpqdyjslmtkl"
+
+[functions.generate-mvp]
+verify_jwt = false
