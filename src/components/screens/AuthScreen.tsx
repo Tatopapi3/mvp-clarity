@@ -7,8 +7,9 @@ import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { useAuth } from '@/contexts/AuthContext';
+import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
-import { Loader2, Sparkles } from 'lucide-react';
+import { Loader2, Sparkles, ArrowLeft } from 'lucide-react';
 
 const loginSchema = z.object({
   email: z.string().email('Please enter a valid email'),
@@ -23,12 +24,20 @@ const signupSchema = loginSchema.extend({
   path: ['confirmPassword'],
 });
 
+const forgotPasswordSchema = z.object({
+  email: z.string().email('Please enter a valid email'),
+});
+
 type LoginFormData = z.infer<typeof loginSchema>;
 type SignupFormData = z.infer<typeof signupSchema>;
+type ForgotPasswordFormData = z.infer<typeof forgotPasswordSchema>;
+
+type AuthMode = 'login' | 'signup' | 'forgot-password';
 
 export function AuthScreen() {
-  const [isLogin, setIsLogin] = useState(true);
+  const [mode, setMode] = useState<AuthMode>('login');
   const [isLoading, setIsLoading] = useState(false);
+  const [resetEmailSent, setResetEmailSent] = useState(false);
   const { signIn, signUp } = useAuth();
 
   const loginForm = useForm<LoginFormData>({
@@ -39,6 +48,11 @@ export function AuthScreen() {
   const signupForm = useForm<SignupFormData>({
     resolver: zodResolver(signupSchema),
     defaultValues: { email: '', password: '', confirmPassword: '', displayName: '' },
+  });
+
+  const forgotPasswordForm = useForm<ForgotPasswordFormData>({
+    resolver: zodResolver(forgotPasswordSchema),
+    defaultValues: { email: '' },
   });
 
   const handleLogin = async (data: LoginFormData) => {
@@ -65,6 +79,100 @@ export function AuthScreen() {
     }
   };
 
+  const handleForgotPassword = async (data: ForgotPasswordFormData) => {
+    setIsLoading(true);
+    
+    try {
+      const response = await supabase.functions.invoke('send-password-reset', {
+        body: { email: data.email },
+      });
+
+      if (response.error) {
+        throw new Error(response.error.message);
+      }
+
+      setResetEmailSent(true);
+      toast.success('If an account exists with this email, a password reset link has been sent.');
+    } catch (error) {
+      console.error('Error sending password reset:', error);
+      toast.error('Failed to send password reset email. Please try again.');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const switchMode = (newMode: AuthMode) => {
+    setMode(newMode);
+    setResetEmailSent(false);
+    loginForm.reset();
+    signupForm.reset();
+    forgotPasswordForm.reset();
+  };
+
+  const renderForgotPasswordForm = () => {
+    if (resetEmailSent) {
+      return (
+        <div className="text-center space-y-4">
+          <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-green-500/10 mx-auto">
+            <svg className="w-8 h-8 text-green-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+            </svg>
+          </div>
+          <h3 className="text-lg font-medium">Check your email</h3>
+          <p className="text-muted-foreground text-sm">
+            If an account exists with the email you entered, we've sent a password reset link.
+          </p>
+          <Button 
+            variant="outline" 
+            className="w-full mt-4"
+            onClick={() => switchMode('login')}
+          >
+            <ArrowLeft className="mr-2 h-4 w-4" />
+            Back to Sign in
+          </Button>
+        </div>
+      );
+    }
+
+    return (
+      <Form {...forgotPasswordForm} key="forgot-password-form">
+        <form onSubmit={forgotPasswordForm.handleSubmit(handleForgotPassword)} className="space-y-4">
+          <FormField
+            control={forgotPasswordForm.control}
+            name="email"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Email</FormLabel>
+                <FormControl>
+                  <Input 
+                    placeholder="you@example.com" 
+                    type="email" 
+                    autoComplete="email"
+                    {...field} 
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <Button type="submit" className="w-full" disabled={isLoading}>
+            {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            Send Reset Link
+          </Button>
+          <Button 
+            type="button"
+            variant="ghost" 
+            className="w-full"
+            onClick={() => switchMode('login')}
+          >
+            <ArrowLeft className="mr-2 h-4 w-4" />
+            Back to Sign in
+          </Button>
+        </form>
+      </Form>
+    );
+  };
+
   return (
     <div className="min-h-screen bg-background flex items-center justify-center p-4">
       <div className="w-full max-w-md space-y-6">
@@ -80,16 +188,18 @@ export function AuthScreen() {
         <Card className="border-border/50 shadow-lg">
           <CardHeader className="space-y-1">
             <CardTitle className="text-2xl">
-              {isLogin ? 'Sign in' : 'Create account'}
+              {mode === 'login' && 'Sign in'}
+              {mode === 'signup' && 'Create account'}
+              {mode === 'forgot-password' && 'Reset password'}
             </CardTitle>
             <CardDescription>
-              {isLogin 
-                ? 'Enter your credentials to access your account' 
-                : 'Fill in your details to get started'}
+              {mode === 'login' && 'Enter your credentials to access your account'}
+              {mode === 'signup' && 'Fill in your details to get started'}
+              {mode === 'forgot-password' && "Enter your email and we'll send you a reset link"}
             </CardDescription>
           </CardHeader>
           <CardContent>
-            {isLogin ? (
+            {mode === 'login' && (
               <Form {...loginForm} key="login-form">
                 <form onSubmit={loginForm.handleSubmit(handleLogin)} className="space-y-4" key="login-form-element">
                   <FormField
@@ -115,7 +225,16 @@ export function AuthScreen() {
                     name="password"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Password</FormLabel>
+                        <div className="flex items-center justify-between">
+                          <FormLabel>Password</FormLabel>
+                          <button
+                            type="button"
+                            onClick={() => switchMode('forgot-password')}
+                            className="text-xs text-primary hover:underline"
+                          >
+                            Forgot password?
+                          </button>
+                        </div>
                         <FormControl>
                           <Input 
                             placeholder="••••••••" 
@@ -134,7 +253,9 @@ export function AuthScreen() {
                   </Button>
                 </form>
               </Form>
-            ) : (
+            )}
+
+            {mode === 'signup' && (
               <Form {...signupForm} key="signup-form">
                 <form onSubmit={signupForm.handleSubmit(handleSignup)} className="space-y-4" key="signup-form-element">
                   <FormField
@@ -216,22 +337,22 @@ export function AuthScreen() {
               </Form>
             )}
 
-            <div className="mt-6 text-center text-sm">
-              <span className="text-muted-foreground">
-                {isLogin ? "Don't have an account? " : "Already have an account? "}
-              </span>
-              <button
-                type="button"
-                onClick={() => {
-                  setIsLogin(!isLogin);
-                  loginForm.reset();
-                  signupForm.reset();
-                }}
-                className="text-primary hover:underline font-medium"
-              >
-                {isLogin ? 'Sign up' : 'Sign in'}
-              </button>
-            </div>
+            {mode === 'forgot-password' && renderForgotPasswordForm()}
+
+            {mode !== 'forgot-password' && (
+              <div className="mt-6 text-center text-sm">
+                <span className="text-muted-foreground">
+                  {mode === 'login' ? "Don't have an account? " : "Already have an account? "}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => switchMode(mode === 'login' ? 'signup' : 'login')}
+                  className="text-primary hover:underline font-medium"
+                >
+                  {mode === 'login' ? 'Sign up' : 'Sign in'}
+                </button>
+              </div>
+            )}
           </CardContent>
         </Card>
       </div>
