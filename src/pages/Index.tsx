@@ -9,7 +9,9 @@ import {
   generateSpec
 } from '@/lib/api';
 import { toast } from 'sonner';
+import { useAuth } from '@/contexts/AuthContext';
 
+import { AuthScreen } from '@/components/screens/AuthScreen';
 import { LandingScreen } from '@/components/screens/LandingScreen';
 import { IdeaInputScreen } from '@/components/screens/IdeaInputScreen';
 import { LaneGenerationScreen } from '@/components/screens/LaneGenerationScreen';
@@ -18,6 +20,7 @@ import { RecommendationScreen } from '@/components/screens/RecommendationScreen'
 import { CommitmentOutputScreen } from '@/components/screens/CommitmentOutputScreen';
 import { SlidesScreen } from '@/components/screens/SlidesScreen';
 import { SpecScreen } from '@/components/screens/SpecScreen';
+import { LoadingSpinner } from '@/components/ui/loading-spinner';
 
 const initialState: AppState = {
   step: 'landing',
@@ -32,9 +35,17 @@ const initialState: AppState = {
 };
 
 const Index = () => {
+  const { user, session, loading: authLoading, signOut } = useAuth();
   const [state, setState] = useState<AppState>(initialState);
   const [spec, setSpec] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+
+  const handleSignOut = useCallback(async () => {
+    await signOut();
+    setState(initialState);
+    setSpec('');
+    toast.success('Signed out successfully');
+  }, [signOut]);
 
   const setStep = useCallback((step: AppStep) => {
     setState(prev => ({ ...prev, step }));
@@ -157,10 +168,24 @@ const Index = () => {
   }, [setStep]);
 
   // Render current screen
+  // Show loading spinner while checking auth
+  if (authLoading) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <LoadingSpinner size="lg" />
+      </div>
+    );
+  }
+
+  // Show auth screen if not logged in
+  if (!user || !session) {
+    return <AuthScreen />;
+  }
+
   const renderScreen = () => {
     switch (state.step) {
       case 'landing':
-        return <LandingScreen onStart={handleStart} />;
+        return <LandingScreen onStart={handleStart} onSignOut={handleSignOut} />;
       
       case 'idea-input':
         return (

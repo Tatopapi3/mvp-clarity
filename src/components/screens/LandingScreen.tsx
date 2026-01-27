@@ -1,12 +1,27 @@
 import { Button } from '@/components/ui/button';
-import { Sparkles } from 'lucide-react';
+import { Sparkles, LogOut } from 'lucide-react';
+
 interface LandingScreenProps {
   onStart: () => void;
+  onSignOut?: () => void;
 }
+
 export function LandingScreen({
-  onStart
+  onStart,
+  onSignOut
 }: LandingScreenProps) {
-  return <div className="min-h-screen flex flex-col items-center justify-center px-6 animate-fade-in text-muted-foreground bg-muted">
+  return (
+    <div className="min-h-screen flex flex-col items-center justify-center px-6 animate-fade-in text-muted-foreground bg-muted relative">
+      {/* Sign out button */}
+      {onSignOut && (
+        <div className="absolute top-4 right-4">
+          <Button variant="ghost" size="sm" onClick={onSignOut}>
+            <LogOut className="w-4 h-4 mr-2" />
+            Sign out
+          </Button>
+        </div>
+      )}
+      
       <div className="max-w-2xl text-center space-y-8">
         {/* Icon */}
         <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-accent/10 text-accent mb-4">
@@ -41,5 +56,6 @@ export function LandingScreen({
           Builders don't fail because they can't build. They fail because they can't decide what matters.
         </p>
       </div>
-    </div>;
+    </div>
+  );
 }
