@@ -10,6 +10,45 @@ interface PasswordResetRequest {
   email: string;
 }
 
+// In-memory rate limiting store (resets on function cold start)
+// For production, consider using Redis or a database table
+const rateLimitStore = new Map<string, { count: number; resetAt: number }>();
+
+const RATE_LIMIT_MAX_REQUESTS_PER_EMAIL = 3; // Max 3 requests per email per hour
+const RATE_LIMIT_MAX_REQUESTS_PER_IP = 10; // Max 10 requests per IP per hour
+const RATE_LIMIT_WINDOW_MS = 60 * 60 * 1000; // 1 hour
+
+function checkRateLimit(key: string, maxRequests: number): boolean {
+  const now = Date.now();
+  const entry = rateLimitStore.get(key);
+  
+  if (!entry || now > entry.resetAt) {
+    rateLimitStore.set(key, { count: 1, resetAt: now + RATE_LIMIT_WINDOW_MS });
+    return true;
+  }
+  
+  if (entry.count >= maxRequests) {
+    return false;
+  }
+  
+  entry.count++;
+  return true;
+}
+
+// Allowed origins for redirect URL - prevents open redirect attacks
+const ALLOWED_ORIGINS = [
+  "https://8d101357-b908-43f6-8114-eba3227f1271.lovableproject.com",
+  "https://id-preview--8d101357-b908-43f6-8114-eba3227f1271.lovable.app",
+];
+
+function getValidOrigin(requestOrigin: string | null): string {
+  if (requestOrigin && ALLOWED_ORIGINS.includes(requestOrigin)) {
+    return requestOrigin;
+  }
+  // Default to the first allowed origin if request origin is invalid
+  return ALLOWED_ORIGINS[0];
+}
+
 serve(async (req: Request): Promise<Response> => {
   // Handle CORS preflight requests
   if (req.method === "OPTIONS") {
@@ -17,6 +56,12 @@ serve(async (req: Request): Promise<Response> => {
   }
 
   try {
+    // Get client IP for rate limiting
+    const clientIP = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() 
+      || req.headers.get("cf-connecting-ip") 
+      || req.headers.get("x-real-ip") 
+      || "unknown";
+
     const resendApiKey = Deno.env.get("RESEND_API_KEY");
     if (!resendApiKey) {
       throw new Error("RESEND_API_KEY is not configured");
@@ -47,19 +92,43 @@ serve(async (req: Request): Promise<Response> => {
       );
     }
 
+    const normalizedEmail = email.toLowerCase().trim();
+
+    // Rate limiting checks
+    const ipKey = `ip:${clientIP}`;
+    const emailKey = `email:${normalizedEmail}`;
+
+    if (!checkRateLimit(ipKey, RATE_LIMIT_MAX_REQUESTS_PER_IP)) {
+      console.warn(`Rate limit exceeded for IP: ${clientIP}`);
+      return new Response(
+        JSON.stringify({ error: "Too many requests. Please try again later." }),
+        { status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    if (!checkRateLimit(emailKey, RATE_LIMIT_MAX_REQUESTS_PER_EMAIL)) {
+      console.warn(`Rate limit exceeded for email: ${normalizedEmail}`);
+      // Return success to prevent email enumeration
+      return new Response(
+        JSON.stringify({ success: true, message: "If an account exists with this email, a password reset link has been sent." }),
+        { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
     // Use Supabase to generate the password reset link
     const supabase = createClient(supabaseUrl, supabaseServiceKey, {
       auth: { autoRefreshToken: false, persistSession: false }
     });
 
-    // Get the origin from the request or use a default
-    const origin = req.headers.get("origin") || supabaseUrl.replace(".supabase.co", ".lovable.app");
-    const redirectTo = `${origin}/reset-password`;
+    // Validate and get the redirect origin
+    const requestOrigin = req.headers.get("origin");
+    const validOrigin = getValidOrigin(requestOrigin);
+    const redirectTo = `${validOrigin}/reset-password`;
 
     // Generate password reset link
     const { data, error: resetError } = await supabase.auth.admin.generateLink({
       type: "recovery",
-      email: email,
+      email: normalizedEmail,
       options: {
         redirectTo: redirectTo,
       }
@@ -129,7 +198,7 @@ serve(async (req: Request): Promise<Response> => {
       },
       body: JSON.stringify({
         from: "MVP Clarity <onboarding@resend.dev>",
-        to: [email],
+        to: [normalizedEmail],
         subject: "Reset your password - MVP Clarity",
         html: emailHtml,
       }),
@@ -151,9 +220,9 @@ serve(async (req: Request): Promise<Response> => {
 
   } catch (error: unknown) {
     console.error("Error in send-password-reset function:", error);
-    const errorMessage = error instanceof Error ? error.message : "Unknown error";
+    // Return generic error to avoid leaking information
     return new Response(
-      JSON.stringify({ error: errorMessage }),
+      JSON.stringify({ error: "An error occurred. Please try again later." }),
       { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   }
