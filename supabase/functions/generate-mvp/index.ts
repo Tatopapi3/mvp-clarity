@@ -1,9 +1,12 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.91.0";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
+
+// ==================== INPUT VALIDATION ====================
 
 interface MVPLane {
   id: string;
@@ -40,13 +43,162 @@ interface MVPSlide {
   content: string[];
 }
 
+// Validation constants
+const MAX_IDEA_LENGTH = 2000;
+const MAX_STRING_LENGTH = 500;
+const MAX_LANES = 5;
+const VALID_TYPES = ["lanes", "tradeoffs", "commitment", "slides", "spec"] as const;
+
+type RequestType = typeof VALID_TYPES[number];
+
+function sanitizeString(input: unknown, maxLength: number): string {
+  if (typeof input !== "string") {
+    throw new Error("Expected a string value");
+  }
+  // Trim and limit length
+  const sanitized = input.trim().slice(0, maxLength);
+  if (sanitized.length === 0) {
+    throw new Error("String value cannot be empty");
+  }
+  return sanitized;
+}
+
+function validateType(type: unknown): RequestType {
+  if (!VALID_TYPES.includes(type as RequestType)) {
+    throw new Error(`Invalid type. Must be one of: ${VALID_TYPES.join(", ")}`);
+  }
+  return type as RequestType;
+}
+
+function validateIdea(idea: unknown): string {
+  return sanitizeString(idea, MAX_IDEA_LENGTH);
+}
+
+function validateLane(lane: unknown): MVPLane {
+  if (!lane || typeof lane !== "object") {
+    throw new Error("Invalid lane object");
+  }
+  const l = lane as Record<string, unknown>;
+  return {
+    id: sanitizeString(l.id, 50),
+    targetUser: sanitizeString(l.targetUser, MAX_STRING_LENGTH),
+    coreProblem: sanitizeString(l.coreProblem, MAX_STRING_LENGTH),
+    primaryAction: sanitizeString(l.primaryAction, MAX_STRING_LENGTH),
+  };
+}
+
+function validateLanes(lanes: unknown): MVPLane[] {
+  if (!Array.isArray(lanes)) {
+    throw new Error("Lanes must be an array");
+  }
+  if (lanes.length === 0 || lanes.length > MAX_LANES) {
+    throw new Error(`Lanes must have 1-${MAX_LANES} items`);
+  }
+  return lanes.map(validateLane);
+}
+
+function validateCommitment(commitment: unknown): CommitmentOutput {
+  if (!commitment || typeof commitment !== "object") {
+    throw new Error("Invalid commitment object");
+  }
+  const c = commitment as Record<string, unknown>;
+  
+  if (!Array.isArray(c.notBuilding)) {
+    throw new Error("notBuilding must be an array");
+  }
+  
+  return {
+    targetUser: sanitizeString(c.targetUser, MAX_STRING_LENGTH),
+    coreProblem: sanitizeString(c.coreProblem, MAX_STRING_LENGTH),
+    oneActionMVP: sanitizeString(c.oneActionMVP, MAX_STRING_LENGTH),
+    notBuilding: c.notBuilding.map((item: unknown) => sanitizeString(item, MAX_STRING_LENGTH)),
+    biggestRisk: sanitizeString(c.biggestRisk, MAX_STRING_LENGTH),
+    nextStep: sanitizeString(c.nextStep, MAX_STRING_LENGTH),
+  };
+}
+
+// ==================== AUTHENTICATION ====================
+
+async function authenticateRequest(req: Request): Promise<string> {
+  const authHeader = req.headers.get("Authorization");
+  
+  if (!authHeader || !authHeader.startsWith("Bearer ")) {
+    throw new Error("Missing or invalid authorization header");
+  }
+
+  const supabaseUrl = Deno.env.get("SUPABASE_URL");
+  const supabaseAnonKey = Deno.env.get("SUPABASE_ANON_KEY");
+  
+  if (!supabaseUrl || !supabaseAnonKey) {
+    throw new Error("Supabase configuration missing");
+  }
+
+  const supabase = createClient(supabaseUrl, supabaseAnonKey, {
+    global: { headers: { Authorization: authHeader } },
+  });
+
+  const token = authHeader.replace("Bearer ", "");
+  const { data, error } = await supabase.auth.getUser(token);
+  
+  if (error || !data?.user) {
+    throw new Error("Invalid or expired authentication token");
+  }
+
+  return data.user.id;
+}
+
+// ==================== MAIN HANDLER ====================
+
 serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }
 
   try {
-    const { type, idea, lanes, selectedLane, commitment } = await req.json();
+    // Authenticate the request first
+    let userId: string;
+    try {
+      userId = await authenticateRequest(req);
+    } catch (authError) {
+      return new Response(
+        JSON.stringify({ error: authError instanceof Error ? authError.message : "Unauthorized" }),
+        {
+          status: 401,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        }
+      );
+    }
+
+    console.log(`Authenticated request from user: ${userId}`);
+
+    // Parse and validate request body
+    let body: Record<string, unknown>;
+    try {
+      body = await req.json();
+    } catch {
+      return new Response(
+        JSON.stringify({ error: "Invalid JSON body" }),
+        {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        }
+      );
+    }
+
+    // Validate the type field
+    let type: RequestType;
+    try {
+      type = validateType(body.type);
+    } catch (e) {
+      return new Response(
+        JSON.stringify({ error: e instanceof Error ? e.message : "Invalid type" }),
+        {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        }
+      );
+    }
+
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
     
     if (!LOVABLE_API_KEY) {
@@ -59,7 +211,9 @@ serve(async (req) => {
     let toolChoice: any = undefined;
 
     switch (type) {
-      case "lanes":
+      case "lanes": {
+        const idea = validateIdea(body.idea);
+        
         systemPrompt = `You are an expert product coach helping founders decide what MVP to build. 
 You help non-technical founders focus on what matters most by generating distinct MVP lanes.
 Each lane represents a different strategic starting point - not just feature variations.
@@ -103,8 +257,12 @@ Make each lane specific and actionable. Avoid vague descriptions.`;
         }];
         toolChoice = { type: "function", function: { name: "generate_lanes" } };
         break;
+      }
 
-      case "tradeoffs":
+      case "tradeoffs": {
+        const idea = validateIdea(body.idea);
+        const lanes = validateLanes(body.lanes);
+        
         systemPrompt = `You are an expert product coach evaluating MVP tradeoffs.
 Be honest and critical. Not every lane is equally strong.
 Evaluate each criterion independently and provide specific, actionable explanations.`;
@@ -198,8 +356,12 @@ Rate each lane on these criteria:
         }];
         toolChoice = { type: "function", function: { name: "evaluate_tradeoffs" } };
         break;
+      }
 
-      case "commitment":
+      case "commitment": {
+        const idea = validateIdea(body.idea);
+        const selectedLane = validateLane(body.selectedLane);
+        
         systemPrompt = `You are an expert product coach helping founders commit to a clear MVP direction.
 Be specific and actionable. Push for focus and clarity.
 Help them understand what NOT to build as much as what to build.`;
@@ -246,8 +408,11 @@ Generate a commitment document that includes:
         }];
         toolChoice = { type: "function", function: { name: "generate_commitment" } };
         break;
+      }
 
-      case "slides":
+      case "slides": {
+        const commitment = validateCommitment(body.commitment);
+        
         systemPrompt = `You are an expert at creating clear, compelling MVP pitch slides.
 Keep each slide focused on ONE idea. Use plain language.
 These slides should tell a story that builds toward action.`;
@@ -302,8 +467,11 @@ Create slides for:
         }];
         toolChoice = { type: "function", function: { name: "generate_slides" } };
         break;
+      }
 
-      case "spec":
+      case "spec": {
+        const commitment = validateCommitment(body.commitment);
+        
         systemPrompt = `You are an expert at writing clear, actionable MVP specifications.
 Be concise but complete. Focus on clarity and commitment.`;
 
@@ -334,6 +502,7 @@ Generate a comprehensive spec with problem statement, target user, MVP definitio
         }];
         toolChoice = { type: "function", function: { name: "generate_spec" } };
         break;
+      }
 
       default:
         throw new Error(`Unknown type: ${type}`);
