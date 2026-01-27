@@ -90,8 +90,8 @@ export function AuthScreen() {
           </CardHeader>
           <CardContent>
             {isLogin ? (
-              <Form {...loginForm}>
-                <form onSubmit={loginForm.handleSubmit(handleLogin)} className="space-y-4">
+              <Form {...loginForm} key="login-form">
+                <form onSubmit={loginForm.handleSubmit(handleLogin)} className="space-y-4" key="login-form-element">
                   <FormField
                     control={loginForm.control}
                     name="email"
@@ -135,8 +135,8 @@ export function AuthScreen() {
                 </form>
               </Form>
             ) : (
-              <Form {...signupForm}>
-                <form onSubmit={signupForm.handleSubmit(handleSignup)} className="space-y-4">
+              <Form {...signupForm} key="signup-form">
+                <form onSubmit={signupForm.handleSubmit(handleSignup)} className="space-y-4" key="signup-form-element">
                   <FormField
                     control={signupForm.control}
                     name="displayName"
