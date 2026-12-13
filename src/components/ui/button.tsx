@@ -16,7 +16,7 @@ const buttonVariants = cva(
         ghost: "hover:bg-accent hover:text-accent-foreground",
         link: "text-primary underline-offset-4 hover:underline",
         accent: "bg-accent text-accent-foreground hover:bg-accent/90 shadow-sm hover:shadow-md",
-        hero: "bg-primary text-primary-foreground hover:bg-primary/90 shadow-md hover:shadow-lg text-base px-8 py-6 rounded-xl",
+        hero: "text-white bg-[image:var(--gradient-accent)] bg-[length:140%_100%] hover:bg-right shadow-lg shadow-accent/30 hover:shadow-xl hover:shadow-accent/40 hover:-translate-y-0.5 transition-all duration-300 text-base px-8 py-6 rounded-2xl",
         subtle: "bg-muted text-muted-foreground hover:bg-muted/80 hover:text-foreground",
       },
       size: {

@@ -178,8 +178,8 @@ export function AuthScreen() {
       <div className="w-full max-w-md space-y-6">
         {/* Logo / Branding */}
         <div className="text-center space-y-2">
-          <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-primary/10 mb-4">
-            <Sparkles className="w-8 h-8 text-primary" />
+          <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-[image:var(--gradient-accent)] shadow-lg shadow-accent/30 mb-4">
+            <Sparkles className="w-8 h-8 text-white" />
           </div>
           <h1 className="text-3xl font-bold tracking-tight">MVP Scoping Tool</h1>
           <p className="text-muted-foreground">Turn your ideas into actionable MVPs</p>

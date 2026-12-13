@@ -1,44 +1,45 @@
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
 
 @layer base {
   :root {
     /* MVP Clarity Design System - Calm, Confident, Supportive */
-    --background: 40 20% 98%;
-    --foreground: 220 25% 12%;
+    --background: 250 45% 98%;
+    --foreground: 250 30% 12%;
 
-    --card: 40 15% 99%;
-    --card-foreground: 220 25% 12%;
+    --card: 0 0% 100%;
+    --card-foreground: 250 30% 12%;
 
     --popover: 40 15% 99%;
     --popover-foreground: 220 25% 12%;
 
     /* Deep slate - authority and confidence */
-    --primary: 220 25% 18%;
-    --primary-foreground: 40 20% 98%;
+    --primary: 252 40% 15%;
+    --primary-foreground: 250 45% 98%;
 
     /* Soft cream for secondary surfaces */
-    --secondary: 40 15% 94%;
-    --secondary-foreground: 220 25% 18%;
+    --secondary: 250 40% 95%;
+    --secondary-foreground: 252 40% 18%;
 
-    --muted: 40 12% 92%;
-    --muted-foreground: 220 10% 45%;
+    --muted: 250 30% 94%;
+    --muted-foreground: 250 10% 45%;
 
     /* Warm sage green - supportive accent */
-    --accent: 158 35% 45%;
-    --accent-foreground: 40 20% 98%;
+    --accent: 255 80% 60%;
+    --accent-foreground: 0 0% 100%;
 
     --destructive: 0 65% 55%;
     --destructive-foreground: 40 20% 98%;
 
-    --border: 40 15% 88%;
-    --input: 40 15% 88%;
-    --ring: 158 35% 45%;
+    --border: 250 25% 90%;
+    --input: 250 25% 90%;
+    --ring: 255 80% 60%;
 
-    --radius: 0.75rem;
+    --radius: 1rem;
 
     /* Custom tokens */
     --success: 158 45% 42%;
@@ -49,7 +50,7 @@
     /* Gradients */
     --gradient-hero: linear-gradient(135deg, hsl(40 20% 98%) 0%, hsl(40 15% 94%) 100%);
     --gradient-card: linear-gradient(180deg, hsl(40 15% 99%) 0%, hsl(40 12% 97%) 100%);
-    --gradient-accent: linear-gradient(135deg, hsl(158 35% 45%) 0%, hsl(165 40% 50%) 100%);
+    --gradient-accent: linear-gradient(135deg, hsl(255 80% 60%) 0%, hsl(215 90% 58%) 55%, hsl(185 80% 48%) 100%);
 
     /* Shadows */
     --shadow-sm: 0 1px 2px 0 hsl(220 25% 12% / 0.03);
@@ -65,21 +66,21 @@
     --sidebar-accent: 40 12% 94%;
     --sidebar-accent-foreground: 220 25% 18%;
     --sidebar-border: 40 15% 88%;
-    --sidebar-ring: 158 35% 45%;
+    --sidebar-ring: 255 80% 60%;
   }
 
   .dark {
-    --background: 220 25% 8%;
-    --foreground: 40 15% 95%;
+    --background: 250 35% 7%;
+    --foreground: 250 20% 96%;
 
-    --card: 220 22% 11%;
+    --card: 250 30% 11%;
     --card-foreground: 40 15% 95%;
 
     --popover: 220 22% 11%;
     --popover-foreground: 40 15% 95%;
 
-    --primary: 40 15% 95%;
-    --primary-foreground: 220 25% 12%;
+    --primary: 250 20% 96%;
+    --primary-foreground: 252 40% 12%;
 
     --secondary: 220 20% 15%;
     --secondary-foreground: 40 15% 95%;
@@ -87,15 +88,15 @@
     --muted: 220 18% 18%;
     --muted-foreground: 220 10% 60%;
 
-    --accent: 158 40% 50%;
-    --accent-foreground: 220 25% 8%;
+    --accent: 255 90% 72%;
+    --accent-foreground: 250 35% 8%;
 
     --destructive: 0 62% 45%;
     --destructive-foreground: 40 15% 95%;
 
     --border: 220 18% 18%;
     --input: 220 18% 18%;
-    --ring: 158 40% 50%;
+    --ring: 255 90% 72%;
 
     --sidebar-background: 220 22% 10%;
     --sidebar-foreground: 40 12% 90%;
@@ -115,7 +116,12 @@
 
   body {
     @apply bg-background text-foreground antialiased;
-    font-family: 'Inter', system-ui, sans-serif;
+    font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+    background-image:
+      radial-gradient(900px 540px at 6% -10%, hsl(255 90% 70% / 0.18), transparent 62%),
+      radial-gradient(760px 480px at 100% 0%, hsl(190 90% 55% / 0.14), transparent 60%),
+      radial-gradient(720px 480px at 60% 108%, hsl(330 90% 70% / 0.12), transparent 62%);
+    background-attachment: fixed;
   }
 
   h1, h2, h3, h4, h5, h6 {
@@ -125,13 +131,19 @@
 
 @layer components {
   .card-elevated {
-    @apply bg-card rounded-xl border border-border;
+    @apply rounded-2xl border border-border;
+    background: hsl(var(--card) / 0.72);
+    backdrop-filter: blur(14px) saturate(1.4);
+    -webkit-backdrop-filter: blur(14px) saturate(1.4);
     box-shadow: var(--shadow-card);
   }
 
   .card-elevated:hover {
     box-shadow: var(--shadow-md);
   }
+
+  /* Full-screen wrappers set an opaque bg-background; let the page's aurora show through. */
+  div.min-h-screen.bg-background { background-color: transparent; }
 
   .card-interactive {
     @apply card-elevated transition-all duration-200 cursor-pointer;
@@ -160,8 +172,17 @@
     @apply bg-success/15 text-success;
   }
 
+  .gradient-text {
+    background-image: var(--gradient-accent);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
   .slide-container {
-    @apply bg-card rounded-2xl p-8 border border-border min-h-[400px];
+    @apply rounded-2xl p-8 border border-border min-h-[400px];
+    background: hsl(var(--card) / 0.8);
+    backdrop-filter: blur(14px);
     box-shadow: var(--shadow-elevated);
   }
 }
