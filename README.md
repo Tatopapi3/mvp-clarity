@@ -71,3 +71,9 @@ Yes, you can!
 To connect a domain, navigate to Project > Settings > Domains and click Connect Domain.
 
 Read more here: [Setting up a custom domain](https://docs.lovable.dev/features/custom-domain#custom-domain)
+
+## AI key
+
+The `generate-mvp` edge function calls Anthropic when an `ANTHROPIC_API_KEY` secret is set on the Supabase project
+(optionally `ANTHROPIC_MODEL`, default `claude-sonnet-5-5`). Without it, it falls back to the Lovable AI gateway.
+Requests require a signed-in user and are rate limited per user.
