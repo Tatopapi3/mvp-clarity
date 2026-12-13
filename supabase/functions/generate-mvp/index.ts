@@ -147,6 +147,69 @@ async function authenticateRequest(req: Request): Promise<string> {
   return data.user.id;
 }
 
+// ==================== MODEL CALL ====================
+// Uses ANTHROPIC_API_KEY when it is set (Supabase secret). Falls back to the Lovable
+// AI gateway so the app keeps working until the secret is added.
+
+class AiError extends Error {
+  status: number;
+  constructor(status: number, message: string) {
+    super(message);
+    this.status = status;
+  }
+}
+
+const ANTHROPIC_MODEL = Deno.env.get("ANTHROPIC_MODEL") ?? "claude-sonnet-5-5";
+
+// Best-effort per-user limiter. Edge instances are short-lived, so this blunts
+// runaway loops rather than guaranteeing a hard cap.
+const RATE_WINDOW_MS = 60 * 60 * 1000;
+const RATE_MAX = 40;
+const hits = new Map<string, number[]>();
+function overRateLimit(userId: string): boolean {
+  const now = Date.now();
+  const recent = (hits.get(userId) ?? []).filter((t) => now - t < RATE_WINDOW_MS);
+  if (recent.length >= RATE_MAX) {
+    hits.set(userId, recent);
+    return true;
+  }
+  recent.push(now);
+  hits.set(userId, recent);
+  return false;
+}
+
+// deno-lint-ignore no-explicit-any
+async function callAnthropic(apiKey: string, system: string, user: string, tools: any[], toolChoice: any) {
+  const tool = tools[0]?.function;
+  const response = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: {
+      "x-api-key": apiKey,
+      "anthropic-version": "2023-06-01",
+      "content-type": "application/json",
+    },
+    body: JSON.stringify({
+      model: ANTHROPIC_MODEL,
+      max_tokens: 4096,
+      system: `${system}\n\nRespond only by calling the ${toolChoice?.function?.name ?? tool.name} tool.`,
+      messages: [{ role: "user", content: user }],
+      tools: [{ name: tool.name, description: tool.description, input_schema: tool.parameters }],
+      // This model rejects a forced tool_choice, so use auto with a single tool plus the instruction above.
+      tool_choice: { type: "auto" },
+    }),
+  });
+  if (!response.ok) {
+    console.error("Anthropic error:", response.status, await response.text());
+    if (response.status === 429 || response.status === 529) throw new AiError(429, "Rate limit exceeded. Please try again in a moment.");
+    throw new AiError(502, "AI service error");
+  }
+  const data = await response.json();
+  // deno-lint-ignore no-explicit-any
+  const block = data.content?.find((b: any) => b.type === "tool_use");
+  if (!block?.input) throw new Error("No valid response from AI");
+  return block.input;
+}
+
 // ==================== MAIN HANDLER ====================
 
 serve(async (req) => {
@@ -169,7 +232,12 @@ serve(async (req) => {
       );
     }
 
-    console.log(`Authenticated request from user: ${userId}`);
+    if (overRateLimit(userId)) {
+      return new Response(JSON.stringify({ error: "Too many requests. Please wait a bit and try again." }), {
+        status: 429,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
 
     // Parse and validate request body
     let body: Record<string, unknown>;
@@ -199,10 +267,11 @@ serve(async (req) => {
       );
     }
 
+    const ANTHROPIC_API_KEY = Deno.env.get("ANTHROPIC_API_KEY");
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
-    
-    if (!LOVABLE_API_KEY) {
-      throw new Error("LOVABLE_API_KEY is not configured");
+
+    if (!ANTHROPIC_API_KEY && !LOVABLE_API_KEY) {
+      throw new Error("No AI key configured. Set ANTHROPIC_API_KEY as a Supabase secret.");
     }
 
     let systemPrompt = "";
@@ -506,6 +575,23 @@ Generate a comprehensive spec with problem statement, target user, MVP definitio
 
       default:
         throw new Error(`Unknown type: ${type}`);
+    }
+
+    if (ANTHROPIC_API_KEY) {
+      try {
+        const result = await callAnthropic(ANTHROPIC_API_KEY, systemPrompt, userPrompt, tools, toolChoice);
+        return new Response(JSON.stringify(result), {
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      } catch (e) {
+        if (e instanceof AiError) {
+          return new Response(JSON.stringify({ error: e.message }), {
+            status: e.status,
+            headers: { ...corsHeaders, "Content-Type": "application/json" },
+          });
+        }
+        throw e;
+      }
     }
 
     const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {

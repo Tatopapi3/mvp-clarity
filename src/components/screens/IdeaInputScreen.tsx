@@ -54,7 +54,7 @@ export function IdeaInputScreen({ onContinue, onBack, onHome, initialIdea = '', 
 
         {/* Question */}
         <h2 className="text-3xl md:text-4xl font-semibold text-foreground text-center mb-4">
-          In one sentence, what is the idea you're trying to turn into an MVP?
+          In one sentence, what is the idea you're trying to turn into an <span className="gradient-text">MVP</span>?
         </h2>
 
         {/* Helper text */}
