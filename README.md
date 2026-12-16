@@ -20,7 +20,7 @@ Non-technical founders rarely fail for lack of ideas; they fail by trying to bui
 1. **Idea**: describe what you want to build (up to 2,000 characters).
 2. **Lanes**: Claude proposes exactly three distinct MVP lanes. Each has a target user, a core problem and one primary action.
 3. **Trade-offs**: every lane is rated low / medium / high, with a written reason, on five criteria: *user urgency*, *ease of validation*, *scope discipline*, *differentiation* and *founder leverage*.
-4. **Recommendation**: lanes are scored (high = 3, medium = 2, low = 1, summed over the five criteria) and the top one is recommended. You can pick a different lane, but you must write a reason for overriding the recommendation.
+4. **Recommendation**: lanes are scored (high = 3, medium = 2, low = 1 per criterion) and the top one is recommended. On the trade-off screen you can set how much each criterion matters to you (1 to 5, default 3 for all, which is a plain sum); the weighted score per lane updates live, is remembered in your browser, and drives the recommendation. Ties go to the earlier lane. You can pick a different lane, but you must write a reason for overriding the recommendation.
 5. **Commitment**: a one-page decision: target user, core problem, one-action MVP, **four things you are not building**, biggest risk, next step.
 6. **Slides**: six pitch slides generated from the commitment, with a slide viewer.
 7. **Spec**: a one-page shareable specification, copy to clipboard or download as `mvp-specification.md`.
@@ -57,7 +57,7 @@ Requires Node.js 18+ and a Supabase project (or access to the existing one).
 ```bash
 git clone https://github.com/Tatopapi3/mvp-clarity.git
 cd mvp-clarity
-npm install          # use install, not ci: the committed lockfile is currently out of sync with package.json
+npm ci               # npm is the only package manager (package-lock.json)
 npm run dev          # http://localhost:8080 (see vite.config.ts)
 ```
 
@@ -73,7 +73,9 @@ supabase secrets set RESEND_API_KEY=...            # needed for password-reset e
 supabase functions deploy generate-mvp send-password-reset
 ```
 
-Scripts: `npm run build`, `npm run preview`, `npm test`, `npm run lint`.
+Scripts: `npm run build`, `npm run preview`, `npm test` (vitest), `npm run lint`. CI (`.github/workflows/ci.yml`) runs `npm ci`, lint, test and build on every push and pull request.
+
+**Tests** cover the weighted scoring (equal weights reproduce the old sum, clamping, ties), the password-reset redirect validator (look-alike hosts, open-redirect tricks, wildcards, credentials) and the weights UI.
 
 ## Configuration
 
@@ -93,6 +95,7 @@ Scripts: `npm run build`, `npm run preview`, `npm test`, `npm run lint`.
 | `ANTHROPIC_MODEL` | generate-mvp | Optional; default `claude-sonnet-5-5`. |
 | `LOVABLE_API_KEY` | generate-mvp | Fallback AI gateway (provided on Lovable-hosted projects). |
 | `RESEND_API_KEY` | send-password-reset | Sends the reset email. |
+| `ALLOWED_REDIRECT_ORIGINS` | send-password-reset | Comma-separated exact origins the reset link may point at, for example `https://your-site.vercel.app`. Entries must be plain `https` origins (no path, wildcard or credentials; `http` only for localhost). The first entry is the fallback; the original Lovable preview origins and any `localhost` origin are always allowed. |
 | `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` | both | Provided automatically by Supabase. |
 
 ## Project structure
@@ -103,29 +106,35 @@ src/
   components/screens/        one component per step, plus AuthScreen and SessionsListScreen
   contexts/AuthContext.tsx   sign up / sign in / sign out
   hooks/use-mvp-sessions.ts  create, load, update, delete saved sessions
-  lib/api.ts                 client for the generate-mvp function + the recommendation scoring
+  lib/api.ts                 client for the generate-mvp function
+  lib/scoring.ts             pure weighted scoring (1-5 weight per criterion) and ranking
   types/mvp.ts               lane, trade-off, commitment and slide types
   integrations/supabase/     generated client and DB types
 supabase/
   functions/generate-mvp/    the AI function
+  functions/_shared/redirect.ts   pure, tested allow-list for the reset redirect
   functions/send-password-reset/
   migrations/                profiles and mvp_sessions with RLS
 ```
 
 ## Deploying
 
-The Vite build (`npm run build`) outputs a static site in `dist/`, which can be hosted anywhere static (Lovable Publish, Vercel, Netlify). Two things to know before publishing:
+The Vite build (`npm run build`) outputs a static site in `dist/`. `vercel.json` is included (Vite build plus an SPA rewrite so client routes such as `/reset-password` load). To publish on Vercel:
 
-- `send-password-reset` only accepts the redirect origins listed in `ALLOWED_ORIGINS` in `supabase/functions/send-password-reset/index.ts`. Add your production URL there, or reset links will point at the old Lovable preview origin.
-- The repository's GitHub Pages site currently serves the unbuilt `index.html` and renders blank; it is not a working deployment.
+1. Import the repository in Vercel and set the frontend environment variables `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` and `VITE_SUPABASE_PROJECT_ID` (see `.env.example`).
+2. Set the edge function secrets in Supabase (`supabase secrets set ...`): `ANTHROPIC_API_KEY` and `RESEND_API_KEY`, and **`ALLOWED_REDIRECT_ORIGINS=https://your-site.vercel.app`** so password-reset emails link back to your site instead of the old Lovable preview origin.
+3. In Supabase Auth settings, add your site URL and `https://your-site.vercel.app/reset-password` to the allowed redirect URLs.
+4. Deploy the functions (`supabase functions deploy generate-mvp send-password-reset`).
+
+The repository's GitHub Pages site serves the unbuilt `index.html` and renders blank; it is not a working deployment.
 
 ## Known limitations
 
-- Not deployed publicly yet (see above).
-- Test coverage is a single placeholder test; `npm run lint` reports existing errors (for example `require()` imports in the Tailwind config) that have not been cleaned up.
-- The rate limiters are in memory per edge instance, so they are a speed bump, not a hard quota.
-- `package-lock.json` is out of sync with `package.json` (`npm ci` fails); the repo also carries `bun.lock` / `bun.lockb` from the original scaffold.
-- Recommendation scoring is a simple sum and treats the five criteria as equally important.
+- Not deployed publicly yet (see above); the steps in Deploying are ready but not yet run.
+- The rate limiters are in memory per edge instance, so they are a speed bump, not a hard quota; a shared store would fix that.
+- Criterion weights are remembered per browser, not saved with each session.
+- Component test coverage is focused on the scoring and weights UI; the other screens and the edge functions' AI calls are not covered by automated tests.
+- `npm run lint` reports 8 `react-refresh` warnings from generated shadcn/ui files (no errors).
 - Email + password only (no social login).
 
 ## Built by
