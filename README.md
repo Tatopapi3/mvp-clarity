@@ -9,7 +9,7 @@
 ![Claude](https://img.shields.io/badge/Claude-d97757?style=flat-square)
 ![shadcn/ui](https://img.shields.io/badge/shadcn%2Fui-000?style=flat-square)
 
-> **Live demo: not published yet.** The app needs a sign-in and a deployed backend; there is no public URL to link. This repository is private. Run it locally with the steps below.
+> **Live demo: not published yet.** The app needs a sign-in and a deployed backend; there is no public URL to link. Run it locally with the steps below.
 
 ## The problem
 
@@ -131,4 +131,4 @@ The Vite build (`npm run build`) outputs a static site in `dist/`, which can be 
 ## Built by
 
 **Juan Fernandez**, AI Product Engineer.
-Code: [github.com/Tatopapi3/mvp-clarity](https://github.com/Tatopapi3/mvp-clarity) (private) · Portfolio: [juanfernandez-portfolio.vercel.app](https://juanfernandez-portfolio.vercel.app)
+Code: [github.com/Tatopapi3/mvp-clarity](https://github.com/Tatopapi3/mvp-clarity) · Portfolio: [juanfernandez-portfolio.vercel.app](https://juanfernandez-portfolio.vercel.app)
