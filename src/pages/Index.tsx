@@ -11,6 +11,7 @@ import {
 import { toast } from 'sonner';
 import { useAuth } from '@/contexts/AuthContext';
 import { useMVPSessions, MVPSession } from '@/hooks/use-mvp-sessions';
+import { useCriterionWeights } from '@/hooks/use-criterion-weights';
 
 import { AuthScreen } from '@/components/screens/AuthScreen';
 import { SessionsListScreen } from '@/components/screens/SessionsListScreen';
@@ -37,6 +38,7 @@ const initialState: AppState = {
 
 const Index = () => {
   const { user, session, loading: authLoading, signOut } = useAuth();
+  const { weights, setWeight, reset: resetWeights } = useCriterionWeights();
   const [state, setState] = useState<AppState>(initialState);
   const [spec, setSpec] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -321,6 +323,9 @@ const Index = () => {
           <TradeoffEvaluationScreen 
             lanes={state.lanes}
             tradeoffs={state.tradeoffs}
+            weights={weights}
+            onWeightChange={setWeight}
+            onResetWeights={resetWeights}
             onRecommendation={handleRecommendation}
             onBack={() => handleBack('lane-generation')}
             onHome={handleStartOver}
@@ -332,7 +337,8 @@ const Index = () => {
           <RecommendationScreen 
             lanes={state.lanes}
             tradeoffs={state.tradeoffs}
-            recommendedLaneId={state.recommendedLaneId}
+            recommendedLaneId={getRecommendedLaneId(state.tradeoffs, weights)}
+            weights={weights}
             onCommit={handleCommit}
             onBack={() => handleBack('tradeoff-evaluation')}
             onHome={handleStartOver}

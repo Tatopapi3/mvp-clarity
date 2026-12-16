@@ -56,21 +56,5 @@ export async function generateSpec(commitment: CommitmentOutput): Promise<string
   return data.spec;
 }
 
-export function getRecommendedLaneId(tradeoffs: LaneTradeoffs[]): string {
-  const scores = tradeoffs.map((t) => {
-    const score = (level: "low" | "medium" | "high") =>
-      level === "high" ? 3 : level === "medium" ? 2 : 1;
-
-    return {
-      laneId: t.laneId,
-      total:
-        score(t.userUrgency.level) +
-        score(t.easeOfValidation.level) +
-        score(t.scopeDiscipline.level) +
-        score(t.differentiation.level) +
-        score(t.founderLeverage.level),
-    };
-  });
-
-  return scores.sort((a, b) => b.total - a.total)[0].laneId;
-}
+// Scoring lives in a pure module (weights per criterion); re-exported here for existing imports.
+export { getRecommendedLaneId } from "./scoring";

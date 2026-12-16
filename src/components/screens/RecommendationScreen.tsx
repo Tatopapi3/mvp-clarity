@@ -5,11 +5,13 @@ import { MVPLane, LaneTradeoffs } from '@/types/mvp';
 import { LoadingOverlay } from '@/components/ui/loading-spinner';
 import { ArrowLeft, Check, Star, Users, AlertCircle, Zap, Home } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { DEFAULT_WEIGHTS, Weights, rankLanes } from '@/lib/scoring';
 
 interface RecommendationScreenProps {
   lanes: MVPLane[];
   tradeoffs: LaneTradeoffs[];
   recommendedLaneId: string;
+  weights?: Weights;
   onCommit: (laneId: string, overrideReason?: string) => void;
   onBack: () => void;
   onHome: () => void;
@@ -20,6 +22,7 @@ export function RecommendationScreen({
   lanes, 
   tradeoffs, 
   recommendedLaneId, 
+  weights = DEFAULT_WEIGHTS,
   onCommit, 
   onBack,
   onHome,
@@ -31,6 +34,8 @@ export function RecommendationScreen({
 
   const recommendedLane = lanes.find(l => l.id === recommendedLaneId);
   const recommendedIndex = lanes.findIndex(l => l.id === recommendedLaneId);
+  const ranking = rankLanes(tradeoffs, weights);
+  const topScore = ranking.find(r => r.laneId === recommendedLaneId);
 
   const handleCommit = () => {
     if (selectedLaneId !== recommendedLaneId && !overrideReason.trim()) {
@@ -119,7 +124,11 @@ export function RecommendationScreen({
 
             <div className="bg-muted/50 rounded-lg p-4">
               <p className="text-sm text-muted-foreground">
-                <strong className="text-foreground">Why this lane?</strong> It scores highest on user urgency and founder leverage, while maintaining good scope discipline. You can validate quickly without specialized skills.
+                <strong className="text-foreground">Why this lane?</strong>{' '}
+                {topScore
+                  ? `It has the highest weighted score across your five criteria: ${topScore.percent}% (${topScore.total} of ${topScore.max}).`
+                  : 'It has the highest score across your five criteria.'}
+                {ranking.length > 1 && ranking.filter(r => r.total === ranking[0].total).length > 1 && ' Two lanes tie, so we picked the earlier one: you can override below.'}
               </p>
             </div>
           </div>
