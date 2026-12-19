@@ -1,102 +1,75 @@
+import { ArrowRight, Users, AlertCircle, Zap } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { MVPLane } from '@/types/mvp';
 import { LoadingOverlay } from '@/components/ui/loading-spinner';
-import { ArrowLeft, Users, AlertCircle, Zap, Home } from 'lucide-react';
+import { ScreenFrame } from '@/components/layout/ScreenFrame';
+import { laneColor } from '@/components/visual/lane-colors';
 
 interface LaneGenerationScreenProps {
   lanes: MVPLane[];
   onEvaluate: () => void;
   onBack: () => void;
-  onHome: () => void;
+  /** Home now lives in the app header (the brand); kept so existing callers still type-check. */
+  onHome?: () => void;
   isLoading?: boolean;
 }
 
-export function LaneGenerationScreen({ lanes, onEvaluate, onBack, onHome, isLoading = false }: LaneGenerationScreenProps) {
+const FIELDS = [
+  { key: 'targetUser', label: 'Target user', Icon: Users },
+  { key: 'coreProblem', label: 'Core problem', Icon: AlertCircle },
+  { key: 'primaryAction', label: 'Primary action', Icon: Zap },
+] as const;
+
+export function LaneGenerationScreen({ lanes, onEvaluate, onBack, isLoading = false }: LaneGenerationScreenProps) {
   return (
     <>
       {isLoading && <LoadingOverlay text="Evaluating tradeoffs..." />}
-      <div className="min-h-screen flex flex-col px-6 py-12 animate-fade-in">
-      {/* Navigation buttons */}
-      <div className="flex items-center justify-between mb-8">
-        <button
-          onClick={onBack}
-          className="inline-flex items-center text-muted-foreground hover:text-foreground transition-colors"
-        >
-          <ArrowLeft className="w-4 h-4 mr-2" />
-          Back
-        </button>
-        <button
-          onClick={onHome}
-          className="inline-flex items-center text-muted-foreground hover:text-foreground transition-colors"
-        >
-          <Home className="w-4 h-4 mr-2" />
-          Home
-        </button>
-      </div>
-
-      <div className="flex-1 flex flex-col items-center max-w-4xl mx-auto w-full">
-        {/* Progress indicator */}
-        <div className="flex items-center gap-2 mb-12">
-          <div className="w-8 h-1 rounded-full bg-accent" />
-          <div className="w-8 h-1 rounded-full bg-accent" />
-          <div className="w-8 h-1 rounded-full bg-muted" />
-          <div className="w-8 h-1 rounded-full bg-muted" />
-        </div>
-
-        {/* Title */}
-        <h2 className="text-3xl md:text-4xl font-semibold text-foreground text-center mb-4">
-          Here are your MVP lanes
-        </h2>
-
-        <p className="text-muted-foreground text-center mb-12 max-w-xl">
-          These are different starting points, not final products. Each represents a focused way to begin.
-        </p>
-
-        {/* Lane cards */}
-        <div className="grid gap-6 w-full md:grid-cols-3 mb-12">
+      <ScreenFrame
+        step={2}
+        onBack={onBack}
+        backLabel="Edit my idea"
+        eyebrow="Step 2 · Three starting points"
+        title="Here are your MVP lanes"
+        lead="These are different starting points, not final products. Each represents a focused way to begin."
+        width="xl"
+      >
+        <ul className="grid gap-5 md:grid-cols-3">
           {lanes.map((lane, index) => (
-            <div
-              key={lane.id}
-              className="card-elevated p-6 space-y-4 animate-slide-up"
-              style={{ animationDelay: `${index * 100}ms` }}
-            >
-              <div className="text-sm font-medium text-accent">Lane {index + 1}</div>
-              
-              <div className="space-y-3">
-                <div className="flex items-start gap-3">
-                  <Users className="w-4 h-4 text-muted-foreground mt-1 flex-shrink-0" />
-                  <div>
-                    <div className="text-xs text-muted-foreground uppercase tracking-wide mb-1">Target User</div>
-                    <p className="text-sm text-foreground">{lane.targetUser}</p>
-                  </div>
-                </div>
+            <li key={lane.id} className="animate-slide-up" style={{ animationDelay: `${index * 90}ms` }}>
+              <article className="surface relative flex h-full flex-col overflow-hidden p-6">
+                <span aria-hidden className="absolute inset-x-0 top-0 h-1" style={{ background: laneColor(index) }} />
+                <header className="mb-5 flex items-center gap-2.5">
+                  <span
+                    aria-hidden
+                    className="flex h-8 w-8 items-center justify-center rounded-lg text-sm font-extrabold text-white"
+                    style={{ background: laneColor(index) }}
+                  >
+                    {index + 1}
+                  </span>
+                  <h2 className="text-base font-bold">Lane {index + 1}</h2>
+                </header>
 
-                <div className="flex items-start gap-3">
-                  <AlertCircle className="w-4 h-4 text-muted-foreground mt-1 flex-shrink-0" />
-                  <div>
-                    <div className="text-xs text-muted-foreground uppercase tracking-wide mb-1">Core Problem</div>
-                    <p className="text-sm text-foreground">{lane.coreProblem}</p>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-3">
-                  <Zap className="w-4 h-4 text-muted-foreground mt-1 flex-shrink-0" />
-                  <div>
-                    <div className="text-xs text-muted-foreground uppercase tracking-wide mb-1">Primary Action</div>
-                    <p className="text-sm text-foreground">{lane.primaryAction}</p>
-                  </div>
-                </div>
-              </div>
-            </div>
+                <dl className="space-y-5">
+                  {FIELDS.map(({ key, label, Icon }) => (
+                    <div key={key} className="relative pl-7">
+                      <Icon className="absolute left-0 top-0.5 h-4 w-4 text-muted-foreground" aria-hidden />
+                      <dt className="t-label mb-1">{label}</dt>
+                      <dd className="text-[15px] leading-snug text-foreground">{lane[key]}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </article>
+            </li>
           ))}
-        </div>
+        </ul>
 
-        {/* CTA */}
-        <Button variant="hero" onClick={onEvaluate} disabled={isLoading}>
-          Evaluate tradeoffs
-        </Button>
-      </div>
-    </div>
+        <div className="mt-10 flex justify-center">
+          <Button variant="hero" onClick={onEvaluate} disabled={isLoading} className="w-full !px-8 !py-5 sm:w-auto">
+            Evaluate tradeoffs
+            <ArrowRight aria-hidden />
+          </Button>
+        </div>
+      </ScreenFrame>
     </>
   );
 }

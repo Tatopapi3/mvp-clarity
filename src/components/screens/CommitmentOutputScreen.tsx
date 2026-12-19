@@ -1,161 +1,121 @@
 import { Button } from '@/components/ui/button';
 import { CommitmentOutput } from '@/types/mvp';
 import { LoadingOverlay } from '@/components/ui/loading-spinner';
-import { 
-  Users, 
-  AlertCircle, 
-  Zap, 
-  XCircle, 
-  AlertTriangle, 
-  ArrowRight,
-  FileText,
-  Presentation,
-  RefreshCw,
-  Check,
-  Home
-} from 'lucide-react';
+import { ScreenFrame } from '@/components/layout/ScreenFrame';
+import { Users, AlertCircle, Zap, XCircle, AlertTriangle, ArrowRight, FileText, Presentation, RefreshCw, Check } from 'lucide-react';
 
 interface CommitmentOutputScreenProps {
   commitment: CommitmentOutput;
   onGenerateSpec: () => void;
   onCreateSlides: () => void;
   onStartOver: () => void;
-  onHome: () => void;
+  /** Home now lives in the app header (the brand); kept so existing callers still type-check. */
+  onHome?: () => void;
   isLoading?: boolean;
 }
 
-export function CommitmentOutputScreen({ 
-  commitment, 
-  onGenerateSpec, 
-  onCreateSlides, 
+export function CommitmentOutputScreen({
+  commitment,
+  onGenerateSpec,
+  onCreateSlides,
   onStartOver,
-  onHome,
-  isLoading = false
+  isLoading = false,
 }: CommitmentOutputScreenProps) {
   return (
     <>
       {isLoading && <LoadingOverlay text="Generating content..." />}
-      <div className="min-h-screen flex flex-col px-6 py-12 animate-fade-in">
-      {/* Home button */}
-      <div className="flex justify-end mb-8">
-        <button
-          onClick={onHome}
-          className="inline-flex items-center text-muted-foreground hover:text-foreground transition-colors"
-        >
-          <Home className="w-4 h-4 mr-2" />
-          Home
-        </button>
-      </div>
-      <div className="flex-1 flex flex-col items-center max-w-3xl mx-auto w-full">
-        {/* Success indicator */}
-        <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-success/10 text-success mb-8">
-          <Check className="w-8 h-8" />
-        </div>
+      <ScreenFrame
+        eyebrow="Decision made"
+        title="Your MVP Starting Point"
+        lead="You've made a decision. Now let's make it actionable."
+        width="xl"
+      >
+        <div className="mx-auto max-w-3xl space-y-5">
+          <p className="mx-auto -mt-4 mb-2 inline-flex w-full items-center justify-center gap-2 text-sm font-semibold text-success-text">
+            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-success/15"><Check className="h-3.5 w-3.5" aria-hidden /></span>
+            Committed
+          </p>
 
-        {/* Title */}
-        <h2 className="text-3xl md:text-4xl font-semibold text-foreground text-center mb-2">
-          Your MVP Starting Point
-        </h2>
-
-        <p className="text-muted-foreground text-center mb-12">
-          You've made a decision. Now let's make it actionable.
-        </p>
-
-        {/* Commitment sections */}
-        <div className="w-full space-y-6 mb-12">
-          {/* Target User */}
-          <div className="card-elevated p-6">
-            <div className="flex items-center gap-3 mb-3">
-              <div className="w-10 h-10 rounded-lg bg-accent/10 flex items-center justify-center">
-                <Users className="w-5 h-5 text-accent" />
-              </div>
-              <h3 className="font-semibold text-foreground">Target User</h3>
+          {/* The one thing: this is the whole point of the product, so it leads. */}
+          <section className="surface-tint relative overflow-hidden p-6 shadow-raised sm:p-8" aria-labelledby="one-action">
+            <span aria-hidden className="absolute inset-x-0 top-0 h-1.5 gradient-fill" />
+            <div className="flex items-center gap-3">
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl gradient-fill text-white"><Zap className="h-5 w-5" aria-hidden /></span>
+              <h2 id="one-action" className="t-label !text-accent-text">One-Action MVP</h2>
             </div>
-            <p className="text-muted-foreground pl-13">{commitment.targetUser}</p>
+            <p className="t-headline mt-4 !text-[1.625rem] !leading-snug sm:!text-[1.875rem]">{commitment.oneActionMVP}</p>
+          </section>
+
+          <div className="grid gap-5 md:grid-cols-2">
+            <section className="surface p-6" aria-labelledby="target">
+              <div className="mb-3 flex items-center gap-3">
+                <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-crit-2/15 text-crit-2"><Users className="h-[18px] w-[18px]" aria-hidden /></span>
+                <h2 id="target" className="text-[15px] font-bold">Target user</h2>
+              </div>
+              <p className="t-body text-muted-foreground">{commitment.targetUser}</p>
+            </section>
+
+            <section className="surface p-6" aria-labelledby="problem">
+              <div className="mb-3 flex items-center gap-3">
+                <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-crit-4/15 text-crit-4"><AlertCircle className="h-[18px] w-[18px]" aria-hidden /></span>
+                <h2 id="problem" className="text-[15px] font-bold">Core problem</h2>
+              </div>
+              <p className="t-body text-muted-foreground">{commitment.coreProblem}</p>
+            </section>
           </div>
 
-          {/* Core Problem */}
-          <div className="card-elevated p-6">
-            <div className="flex items-center gap-3 mb-3">
-              <div className="w-10 h-10 rounded-lg bg-accent/10 flex items-center justify-center">
-                <AlertCircle className="w-5 h-5 text-accent" />
-              </div>
-              <h3 className="font-semibold text-foreground">Core Problem</h3>
+          <section className="surface p-6" aria-labelledby="not-building">
+            <div className="mb-4 flex items-center gap-3">
+              <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-destructive/12 text-destructive"><XCircle className="h-[18px] w-[18px]" aria-hidden /></span>
+              <h2 id="not-building" className="text-[15px] font-bold">What You&apos;re NOT Building</h2>
             </div>
-            <p className="text-muted-foreground pl-13">{commitment.coreProblem}</p>
-          </div>
-
-          {/* One-Action MVP */}
-          <div className="card-elevated p-6 border-accent bg-accent/5">
-            <div className="flex items-center gap-3 mb-3">
-              <div className="w-10 h-10 rounded-lg bg-accent/20 flex items-center justify-center">
-                <Zap className="w-5 h-5 text-accent" />
-              </div>
-              <h3 className="font-semibold text-foreground">One-Action MVP</h3>
-            </div>
-            <p className="text-foreground font-medium pl-13">{commitment.oneActionMVP}</p>
-          </div>
-
-          {/* What You're NOT Building */}
-          <div className="card-elevated p-6">
-            <div className="flex items-center gap-3 mb-3">
-              <div className="w-10 h-10 rounded-lg bg-destructive/10 flex items-center justify-center">
-                <XCircle className="w-5 h-5 text-destructive" />
-              </div>
-              <h3 className="font-semibold text-foreground">What You're NOT Building</h3>
-            </div>
-            <ul className="space-y-2 pl-13">
+            <ul className="flex flex-wrap gap-2">
               {commitment.notBuilding.map((item, index) => (
-                <li key={index} className="text-muted-foreground flex items-center gap-2">
-                  <span className="w-1.5 h-1.5 rounded-full bg-muted-foreground/50" />
+                <li key={index} className="inline-flex items-center gap-2 rounded-full border border-border bg-surface-sunken px-3.5 py-1.5 text-sm text-muted-foreground">
+                  <span aria-hidden className="h-px w-3 bg-destructive/70" />
                   {item}
                 </li>
               ))}
             </ul>
+          </section>
+
+          <div className="grid gap-5 md:grid-cols-2">
+            <section className="rounded-2xl border border-warning/40 bg-warning/10 p-6" aria-labelledby="risk">
+              <div className="mb-3 flex items-center gap-3">
+                <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-warning/25 text-warning-dark"><AlertTriangle className="h-[18px] w-[18px]" aria-hidden /></span>
+                <h2 id="risk" className="text-[15px] font-bold">Biggest Risk to Validate</h2>
+              </div>
+              <p className="t-body text-foreground/80">{commitment.biggestRisk}</p>
+            </section>
+
+            <section className="rounded-2xl border border-success/40 bg-success/10 p-6" aria-labelledby="next">
+              <div className="mb-3 flex items-center gap-3">
+                <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-success/25 text-success-text"><ArrowRight className="h-[18px] w-[18px]" aria-hidden /></span>
+                <h2 id="next" className="text-[15px] font-bold">Next Concrete Step</h2>
+              </div>
+              <p className="t-body text-foreground/80">{commitment.nextStep}</p>
+            </section>
           </div>
 
-          {/* Biggest Risk */}
-          <div className="card-elevated p-6">
-            <div className="flex items-center gap-3 mb-3">
-              <div className="w-10 h-10 rounded-lg bg-warning/10 flex items-center justify-center">
-                <AlertTriangle className="w-5 h-5 text-warning" />
-              </div>
-              <h3 className="font-semibold text-foreground">Biggest Risk to Validate</h3>
+          {/* Actions */}
+          <div className="space-y-3 pt-4">
+            <div className="grid gap-3 md:grid-cols-2">
+              <Button variant="hero" onClick={onGenerateSpec} disabled={isLoading} className="w-full !py-5">
+                <FileText aria-hidden />
+                Generate shareable MVP spec
+              </Button>
+              <Button variant="outline" size="xl" onClick={onCreateSlides} disabled={isLoading} className="w-full rounded-2xl">
+                <Presentation aria-hidden />
+                Create MVP prototype slides
+              </Button>
             </div>
-            <p className="text-muted-foreground pl-13">{commitment.biggestRisk}</p>
-          </div>
-
-          {/* Next Step */}
-          <div className="card-elevated p-6">
-            <div className="flex items-center gap-3 mb-3">
-              <div className="w-10 h-10 rounded-lg bg-success/10 flex items-center justify-center">
-                <ArrowRight className="w-5 h-5 text-success" />
-              </div>
-              <h3 className="font-semibold text-foreground">Next Concrete Step</h3>
-            </div>
-            <p className="text-muted-foreground pl-13">{commitment.nextStep}</p>
+            <Button variant="ghost" onClick={onStartOver} disabled={isLoading} className="w-full text-muted-foreground">
+              <RefreshCw aria-hidden />
+              Start over with a new idea
+            </Button>
           </div>
         </div>
-
-        {/* Action buttons */}
-        <div className="w-full space-y-4">
-          <div className="grid gap-4 md:grid-cols-2">
-            <Button variant="hero" onClick={onGenerateSpec} disabled={isLoading} className="w-full">
-              <FileText className="w-4 h-4 mr-2" />
-              Generate shareable MVP spec
-            </Button>
-            <Button variant="accent" onClick={onCreateSlides} disabled={isLoading} className="w-full">
-              <Presentation className="w-4 h-4 mr-2" />
-              Create MVP prototype slides
-            </Button>
-          </div>
-          <Button variant="ghost" onClick={onStartOver} disabled={isLoading} className="w-full text-muted-foreground">
-            <RefreshCw className="w-4 h-4 mr-2" />
-            Start over with a new idea
-          </Button>
-        </div>
-      </div>
-    </div>
+      </ScreenFrame>
     </>
   );
 }

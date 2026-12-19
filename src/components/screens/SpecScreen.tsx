@@ -1,14 +1,65 @@
-import { useState } from 'react';
+import { Fragment, useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, Copy, Download, Check, Home } from 'lucide-react';
+import { Copy, Download, Check, FileText } from 'lucide-react';
+import { ScreenFrame } from '@/components/layout/ScreenFrame';
 
 interface SpecScreenProps {
   spec: string;
   onBack: () => void;
-  onHome: () => void;
+  /** Home now lives in the app header (the brand); kept so existing callers still type-check. */
+  onHome?: () => void;
 }
 
-export function SpecScreen({ spec, onBack, onHome }: SpecScreenProps) {
+/** Turns the generated markdown into real headings, paragraphs and (grouped) lists. */
+function renderSpec(spec: string): ReactNode[] {
+  const out: ReactNode[] = [];
+  const lines = spec.split('\n');
+  let i = 0;
+  while (i < lines.length) {
+    const line = lines[i];
+    if (line.startsWith('# ')) {
+      out.push(<h2 key={i} className="t-headline mb-4 mt-2 first:mt-0">{line.replace('# ', '')}</h2>);
+      i++;
+    } else if (line.startsWith('## ')) {
+      out.push(<h3 key={i} className="t-label !text-accent-text mb-2 mt-8">{line.replace('## ', '')}</h3>);
+      i++;
+    } else if (line.startsWith('- ')) {
+      const items: string[] = [];
+      while (i < lines.length && lines[i].startsWith('- ')) items.push(lines[i++].replace('- ', ''));
+      out.push(
+        <ul key={`ul-${i}`} className="mb-2 space-y-2">
+          {items.map((t, n) => (
+            <li key={n} className="flex items-start gap-3 text-[15px] leading-relaxed text-foreground/85">
+              <span aria-hidden className="mt-2.5 h-1.5 w-1.5 shrink-0 rounded-full bg-accent" />
+              {t}
+            </li>
+          ))}
+        </ul>
+      );
+    } else if (/^\d+\./.test(line)) {
+      const items: string[] = [];
+      while (i < lines.length && /^\d+\./.test(lines[i])) items.push(lines[i++].replace(/^\d+\.\s*/, ''));
+      out.push(
+        <ol key={`ol-${i}`} className="mb-2 space-y-2">
+          {items.map((t, n) => (
+            <li key={n} className="flex items-start gap-3 text-[15px] leading-relaxed text-foreground/85">
+              <span aria-hidden className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent/12 text-xs font-bold text-accent-text">{n + 1}</span>
+              {t}
+            </li>
+          ))}
+        </ol>
+      );
+    } else if (line.trim() === '') {
+      i++;
+    } else {
+      out.push(<p key={i} className="mb-2 text-[15px] leading-relaxed text-muted-foreground">{line}</p>);
+      i++;
+    }
+  }
+  return out;
+}
+
+export function SpecScreen({ spec, onBack }: SpecScreenProps) {
   const [copied, setCopied] = useState(false);
 
   const handleCopy = () => {
@@ -27,98 +78,42 @@ export function SpecScreen({ spec, onBack, onHome }: SpecScreenProps) {
     URL.revokeObjectURL(url);
   };
 
-  // Parse markdown for display
-  const renderSpec = () => {
-    const lines = spec.split('\n');
-    return lines.map((line, index) => {
-      if (line.startsWith('# ')) {
-        return (
-          <h1 key={index} className="text-2xl font-bold text-foreground mt-8 mb-4 first:mt-0">
-            {line.replace('# ', '')}
-          </h1>
-        );
-      }
-      if (line.startsWith('## ')) {
-        return (
-          <h2 key={index} className="text-lg font-semibold text-foreground mt-6 mb-3">
-            {line.replace('## ', '')}
-          </h2>
-        );
-      }
-      if (line.startsWith('- ')) {
-        return (
-          <li key={index} className="text-muted-foreground ml-4 mb-1">
-            {line.replace('- ', '')}
-          </li>
-        );
-      }
-      if (line.match(/^\d+\./)) {
-        return (
-          <li key={index} className="text-muted-foreground ml-4 mb-1 list-decimal">
-            {line.replace(/^\d+\.\s*/, '')}
-          </li>
-        );
-      }
-      if (line.trim() === '') {
-        return <div key={index} className="h-2" />;
-      }
-      return (
-        <p key={index} className="text-muted-foreground mb-2">
-          {line}
-        </p>
-      );
-    });
-  };
-
   return (
-    <div className="min-h-screen flex flex-col px-6 py-12 animate-fade-in">
-      {/* Navigation buttons */}
-      <div className="flex items-center justify-between mb-8">
-        <button
-          onClick={onBack}
-          className="inline-flex items-center text-muted-foreground hover:text-foreground transition-colors"
-        >
-          <ArrowLeft className="w-4 h-4 mr-2" />
-          Back to summary
-        </button>
-        <button
-          onClick={onHome}
-          className="inline-flex items-center text-muted-foreground hover:text-foreground transition-colors"
-        >
-          <Home className="w-4 h-4 mr-2" />
-          Home
-        </button>
-      </div>
-
-      <div className="flex-1 flex flex-col items-center max-w-3xl mx-auto w-full">
-        {/* Title */}
-        <h2 className="text-3xl md:text-4xl font-semibold text-foreground text-center mb-4">
-          Shareable MVP Spec
-        </h2>
-
-        <p className="text-muted-foreground text-center mb-8">
-          A clean, one-page specification ready to share.
-        </p>
-
-        {/* Spec content */}
-        <div className="w-full card-elevated p-8 mb-8">
-          <div className="prose prose-slate max-w-none">
-            {renderSpec()}
-          </div>
+    <ScreenFrame
+      onBack={onBack}
+      backLabel="Back to summary"
+      eyebrow="Share it"
+      title="Shareable MVP Spec"
+      lead="A clean, one-page specification ready to share."
+      width="lg"
+    >
+      <article className="surface-raised overflow-hidden">
+        <div className="flex items-center justify-between gap-3 border-b border-border bg-surface-sunken/70 px-5 py-3 sm:px-8">
+          <span className="inline-flex items-center gap-2 text-xs font-semibold text-muted-foreground">
+            <FileText className="h-4 w-4" aria-hidden /> mvp-specification.md
+          </span>
+          <span className="flex gap-2">
+            <Button variant="ghost" size="sm" onClick={handleCopy} aria-label={copied ? 'Copied' : 'Copy to clipboard'}>
+              {copied ? <Check aria-hidden /> : <Copy aria-hidden />}
+              <span className="hidden sm:inline">{copied ? 'Copied!' : 'Copy'}</span>
+            </Button>
+          </span>
         </div>
-
-        {/* Action buttons */}
-        <div className="flex gap-4">
-          <Button variant="outline" onClick={handleCopy}>
-            {copied ? <Check className="w-4 h-4 mr-2" /> : <Copy className="w-4 h-4 mr-2" />}
-            {copied ? 'Copied!' : 'Copy to clipboard'}
-          </Button>
-          <Button variant="default" onClick={handleDownload}>
-            <Download className="w-4 h-4 mr-2" />
-            Download as Markdown
-          </Button>
+        <div className="px-5 py-8 sm:px-10 sm:py-10">
+          <Fragment>{renderSpec(spec)}</Fragment>
         </div>
+      </article>
+
+      <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
+        <Button variant="outline" onClick={handleCopy}>
+          {copied ? <Check aria-hidden /> : <Copy aria-hidden />}
+          {copied ? 'Copied!' : 'Copy to clipboard'}
+        </Button>
+        <Button variant="default" onClick={handleDownload}>
+          <Download aria-hidden />
+          Download as Markdown
+        </Button>
       </div>
-    </div>
+    </ScreenFrame>
   );
 }

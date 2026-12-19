@@ -5,11 +5,11 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
-import { Loader2, Sparkles, CheckCircle } from 'lucide-react';
+import { Loader2, CheckCircle, LinkIcon } from 'lucide-react';
+import { AuthLayout } from '@/components/layout/AuthLayout';
 
 const resetPasswordSchema = z.object({
   password: z.string().min(6, 'Password must be at least 6 characters'),
@@ -101,134 +101,94 @@ export default function ResetPassword() {
 
   if (isCheckingSession) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center p-4">
-        <div className="flex flex-col items-center gap-4">
-          <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      <AuthLayout showPitch={false}>
+        <div role="status" aria-live="polite" className="surface-raised flex flex-col items-center gap-4 p-10 text-center">
+          <Loader2 aria-hidden className="h-8 w-8 animate-spin text-accent-text" />
           <p className="text-muted-foreground">Verifying reset link...</p>
         </div>
-      </div>
+      </AuthLayout>
     );
   }
 
   if (!isValidSession && !isSuccess) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center p-4">
-        <Card className="w-full max-w-md">
-          <CardHeader className="text-center">
-            <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-destructive/10 mb-4 mx-auto">
-              <Sparkles className="w-8 h-8 text-destructive" />
-            </div>
-            <CardTitle>Invalid or Expired Link</CardTitle>
-            <CardDescription>
-              This password reset link is invalid or has expired. Please request a new one.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Button 
-              className="w-full" 
-              onClick={() => navigate('/')}
-            >
-              Back to Login
-            </Button>
-          </CardContent>
-        </Card>
-      </div>
+      <AuthLayout showPitch={false}>
+        <div className="surface-raised p-8 text-center">
+          <div className="mx-auto mb-4 inline-flex h-16 w-16 items-center justify-center rounded-2xl bg-destructive/12 text-destructive">
+            <LinkIcon aria-hidden className="h-8 w-8" />
+          </div>
+          <h1 className="t-headline !text-2xl">Invalid or expired link</h1>
+          <p className="t-body mt-2 text-muted-foreground">
+            This password reset link is invalid or has expired. Please request a new one.
+          </p>
+          <Button variant="hero" className="mt-6 w-full !px-4 !py-4 !text-sm" onClick={() => navigate('/')}>
+            Back to Login
+          </Button>
+        </div>
+      </AuthLayout>
     );
   }
 
   if (isSuccess) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center p-4">
-        <Card className="w-full max-w-md">
-          <CardHeader className="text-center">
-            <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-green-500/10 mb-4 mx-auto">
-              <CheckCircle className="w-8 h-8 text-green-500" />
-            </div>
-            <CardTitle>Password Reset Successful</CardTitle>
-            <CardDescription>
-              Your password has been updated. You will be redirected to the login page.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Button 
-              className="w-full" 
-              onClick={() => navigate('/')}
-            >
-              Go to Login
-            </Button>
-          </CardContent>
-        </Card>
-      </div>
+      <AuthLayout showPitch={false}>
+        <div className="surface-raised p-8 text-center">
+          <div className="mx-auto mb-4 inline-flex h-16 w-16 items-center justify-center rounded-2xl bg-success/12 text-success-text">
+            <CheckCircle aria-hidden className="h-8 w-8" />
+          </div>
+          <h1 className="t-headline !text-2xl">Password reset successful</h1>
+          <p className="t-body mt-2 text-muted-foreground">
+            Your password has been updated. You will be redirected to the login page.
+          </p>
+          <Button variant="hero" className="mt-6 w-full !px-4 !py-4 !text-sm" onClick={() => navigate('/')}>
+            Go to Login
+          </Button>
+        </div>
+      </AuthLayout>
     );
   }
 
   return (
-    <div className="min-h-screen bg-background flex items-center justify-center p-4">
-      <div className="w-full max-w-md space-y-6">
-        {/* Logo / Branding */}
-        <div className="text-center space-y-2">
-          <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-primary/10 mb-4">
-            <Sparkles className="w-8 h-8 text-primary" />
-          </div>
-          <h1 className="text-3xl font-bold tracking-tight">MVP Clarity</h1>
-          <p className="text-muted-foreground">Set your new password</p>
-        </div>
-
-        <Card className="border-border/50 shadow-lg">
-          <CardHeader className="space-y-1">
-            <CardTitle className="text-2xl">Reset Password</CardTitle>
-            <CardDescription>
-              Enter your new password below
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Form {...form}>
-              <form onSubmit={form.handleSubmit(handleResetPassword)} className="space-y-4">
-                <FormField
-                  control={form.control}
-                  name="password"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>New Password</FormLabel>
-                      <FormControl>
-                        <Input 
-                          placeholder="••••••••" 
-                          type="password"
-                          autoComplete="new-password"
-                          {...field} 
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <FormField
-                  control={form.control}
-                  name="confirmPassword"
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormLabel>Confirm New Password</FormLabel>
-                      <FormControl>
-                        <Input 
-                          placeholder="••••••••" 
-                          type="password"
-                          autoComplete="new-password"
-                          {...field} 
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-                <Button type="submit" className="w-full" disabled={isLoading}>
-                  {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                  Update Password
-                </Button>
-              </form>
-            </Form>
-          </CardContent>
-        </Card>
+    <AuthLayout showPitch={false}>
+      <div className="surface-raised p-6 sm:p-8">
+        <p className="t-eyebrow mb-2">MVP Clarity</p>
+        <h1 className="t-headline !text-2xl">Set your new password</h1>
+        <p className="t-small mt-1.5 text-muted-foreground">Enter your new password below.</p>
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit(handleResetPassword)} className="mt-6 space-y-4">
+            <FormField
+              control={form.control}
+              name="password"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>New Password</FormLabel>
+                  <FormControl>
+                    <Input placeholder="At least 6 characters" type="password" autoComplete="new-password" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="confirmPassword"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Confirm New Password</FormLabel>
+                  <FormControl>
+                    <Input placeholder="Repeat your password" type="password" autoComplete="new-password" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <Button type="submit" variant="hero" className="w-full !px-4 !py-4 !text-sm" disabled={isLoading}>
+              {isLoading && <Loader2 aria-hidden className="mr-2 h-4 w-4 animate-spin" />}
+              Update Password
+            </Button>
+          </form>
+        </Form>
       </div>
-    </div>
+    </AuthLayout>
   );
 }
