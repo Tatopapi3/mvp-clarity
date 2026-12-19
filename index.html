@@ -6,6 +6,21 @@
     <title>MVP Clarity - Decide What's Worth Building First</title>
     <meta name="description" content="Stop brainstorming endlessly. MVP Clarity helps non-technical founders choose their MVP lane and commit with confidence." />
     <meta name="author" content="MVP Clarity" />
+    <meta name="theme-color" content="#f7f5fd" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0d0a1a" media="(prefers-color-scheme: dark)" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <script>
+      // Apply the saved (or system) theme before first paint so there is no flash.
+      (function () {
+        try {
+          var t = localStorage.getItem("mvp-clarity-theme");
+          var dark = t === "dark" || ((t === null || t === "system") && window.matchMedia("(prefers-color-scheme: dark)").matches);
+          if (dark) document.documentElement.classList.add("dark");
+        } catch (e) {}
+      })();
+    </script>
 
     <meta property="og:title" content="MVP Clarity" />
     <meta property="og:description" content="Choose your MVP lane. Commit with confidence." />
@@ -16,7 +31,8 @@
     <meta name="twitter:site" content="@MVPClarity" />
     <meta name="twitter:image" content="https://lovable.dev/opengraph-image-p98pqg.png" />
     
-    <link rel="icon" type="image/svg+xml" href="/favicon.ico" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="alternate icon" href="/favicon.ico" />
   </head>
 
   <body>

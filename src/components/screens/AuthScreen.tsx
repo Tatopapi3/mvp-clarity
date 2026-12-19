@@ -4,12 +4,13 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
-import { Loader2, Sparkles, ArrowLeft } from 'lucide-react';
+import { Loader2, ArrowLeft, Eye, EyeOff, MailCheck } from 'lucide-react';
+import { AuthLayout } from '@/components/layout/AuthLayout';
 
 const loginSchema = z.object({
   email: z.string().email('Please enter a valid email'),
@@ -34,10 +35,25 @@ type ForgotPasswordFormData = z.infer<typeof forgotPasswordSchema>;
 
 type AuthMode = 'login' | 'signup' | 'forgot-password';
 
+function PasswordToggle({ shown, onToggle }: { shown: boolean; onToggle: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onToggle}
+      aria-label={shown ? 'Hide password' : 'Show password'}
+      aria-pressed={shown}
+      className="absolute right-1.5 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"
+    >
+      {shown ? <EyeOff className="h-4 w-4" aria-hidden /> : <Eye className="h-4 w-4" aria-hidden />}
+    </button>
+  );
+}
+
 export function AuthScreen() {
   const [mode, setMode] = useState<AuthMode>('login');
   const [isLoading, setIsLoading] = useState(false);
   const [resetEmailSent, setResetEmailSent] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
   const { signIn, signUp } = useAuth();
 
   const loginForm = useForm<LoginFormData>({
@@ -113,12 +129,10 @@ export function AuthScreen() {
     if (resetEmailSent) {
       return (
         <div className="text-center space-y-4">
-          <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-green-500/10 mx-auto">
-            <svg className="w-8 h-8 text-green-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-            </svg>
+          <div className="mx-auto inline-flex h-16 w-16 items-center justify-center rounded-full bg-success/12 text-success-text">
+            <MailCheck className="h-8 w-8" aria-hidden />
           </div>
-          <h3 className="text-lg font-medium">Check your email</h3>
+          <h3 className="text-lg font-semibold">Check your email</h3>
           <p className="text-muted-foreground text-sm">
             If an account exists with the email you entered, we've sent a password reset link.
           </p>
@@ -173,32 +187,21 @@ export function AuthScreen() {
     );
   };
 
-  return (
-    <div className="min-h-screen bg-background flex items-center justify-center p-4">
-      <div className="w-full max-w-md space-y-6">
-        {/* Logo / Branding */}
-        <div className="text-center space-y-2">
-          <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-[image:var(--gradient-accent)] shadow-lg shadow-accent/30 mb-4">
-            <Sparkles className="w-8 h-8 text-white" />
-          </div>
-          <h1 className="text-3xl font-bold tracking-tight">MVP Scoping Tool</h1>
-          <p className="text-muted-foreground">Turn your ideas into actionable MVPs</p>
-        </div>
+  const heading = mode === 'login' ? 'Welcome back' : mode === 'signup' ? 'Create your account' : 'Reset your password';
+  const sub =
+    mode === 'login'
+      ? 'Sign in to pick up where you left off.'
+      : mode === 'signup'
+        ? 'Takes a minute. Your sessions are saved to your account.'
+        : "Enter your email and we'll send you a reset link.";
 
-        <Card className="border-border/50 shadow-lg">
-          <CardHeader className="space-y-1">
-            <CardTitle className="text-2xl">
-              {mode === 'login' && 'Sign in'}
-              {mode === 'signup' && 'Create account'}
-              {mode === 'forgot-password' && 'Reset password'}
-            </CardTitle>
-            <CardDescription>
-              {mode === 'login' && 'Enter your credentials to access your account'}
-              {mode === 'signup' && 'Fill in your details to get started'}
-              {mode === 'forgot-password' && "Enter your email and we'll send you a reset link"}
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
+  return (
+    <AuthLayout>
+      <div className="surface-raised p-6 sm:p-8">
+        <h2 className="t-title text-2xl">{heading}</h2>
+        <p className="t-small mt-1.5 text-muted-foreground">{sub}</p>
+
+        <div className="mt-6">
             {mode === 'login' && (
               <Form {...loginForm} key="login-form">
                 <form onSubmit={loginForm.handleSubmit(handleLogin)} className="space-y-4" key="login-form-element">
@@ -230,24 +233,28 @@ export function AuthScreen() {
                           <button
                             type="button"
                             onClick={() => switchMode('forgot-password')}
-                            className="text-xs text-primary hover:underline"
+                            className="rounded text-xs font-semibold text-accent-text hover:underline"
                           >
                             Forgot password?
                           </button>
                         </div>
                         <FormControl>
-                          <Input 
-                            placeholder="••••••••" 
-                            type="password"
-                            autoComplete="current-password"
-                            {...field} 
-                          />
+                          <div className="relative">
+                            <Input
+                              placeholder="Your password"
+                              type={showPassword ? 'text' : 'password'}
+                              autoComplete="current-password"
+                              className="pr-11"
+                              {...field}
+                            />
+                            <PasswordToggle shown={showPassword} onToggle={() => setShowPassword((v) => !v)} />
+                          </div>
                         </FormControl>
                         <FormMessage />
                       </FormItem>
                     )}
                   />
-                  <Button type="submit" className="w-full" disabled={isLoading}>
+                  <Button type="submit" variant="hero" size="lg" className="w-full !px-4 !py-3 !text-sm !rounded-xl" disabled={isLoading}>
                     {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                     Sign in
                   </Button>
@@ -300,12 +307,16 @@ export function AuthScreen() {
                       <FormItem>
                         <FormLabel>Password</FormLabel>
                         <FormControl>
-                          <Input 
-                            placeholder="••••••••" 
-                            type="password"
-                            autoComplete="new-password"
-                            {...field} 
-                          />
+                          <div className="relative">
+                            <Input
+                              placeholder="At least 6 characters"
+                              type={showPassword ? 'text' : 'password'}
+                              autoComplete="new-password"
+                              className="pr-11"
+                              {...field}
+                            />
+                            <PasswordToggle shown={showPassword} onToggle={() => setShowPassword((v) => !v)} />
+                          </div>
                         </FormControl>
                         <FormMessage />
                       </FormItem>
@@ -318,18 +329,22 @@ export function AuthScreen() {
                       <FormItem>
                         <FormLabel>Confirm Password</FormLabel>
                         <FormControl>
-                          <Input 
-                            placeholder="••••••••" 
-                            type="password"
-                            autoComplete="new-password"
-                            {...field} 
-                          />
+                          <div className="relative">
+                            <Input
+                              placeholder="At least 6 characters"
+                              type={showPassword ? 'text' : 'password'}
+                              autoComplete="new-password"
+                              className="pr-11"
+                              {...field}
+                            />
+                            <PasswordToggle shown={showPassword} onToggle={() => setShowPassword((v) => !v)} />
+                          </div>
                         </FormControl>
                         <FormMessage />
                       </FormItem>
                     )}
                   />
-                  <Button type="submit" className="w-full" disabled={isLoading}>
+                  <Button type="submit" variant="hero" size="lg" className="w-full !px-4 !py-3 !text-sm !rounded-xl" disabled={isLoading}>
                     {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                     Create account
                   </Button>
@@ -347,15 +362,14 @@ export function AuthScreen() {
                 <button
                   type="button"
                   onClick={() => switchMode(mode === 'login' ? 'signup' : 'login')}
-                  className="text-primary hover:underline font-medium"
+                  className="rounded font-semibold text-accent-text hover:underline"
                 >
                   {mode === 'login' ? 'Sign up' : 'Sign in'}
                 </button>
               </div>
             )}
-          </CardContent>
-        </Card>
+        </div>
       </div>
-    </div>
+    </AuthLayout>
   );
 }

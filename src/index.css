@@ -1,111 +1,158 @@
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-
+/* ------------------------------------------------------------------
+   MVP Clarity design tokens
+   - Colour roles are HSL triplets so Tailwind can add opacity (bg-accent/10).
+   - `accent` is for FILLS (buttons, bars). Use `accent-text` for violet TEXT:
+     it is darker in light mode / lighter in dark mode so it passes WCAG AA.
+   - Radius, shadow and spacing scales live here so every screen shares them.
+   ------------------------------------------------------------------ */
 @layer base {
   :root {
-    /* MVP Clarity Design System - Calm, Confident, Supportive */
     --background: 250 45% 98%;
-    --foreground: 250 30% 12%;
+    --foreground: 252 40% 10%;
 
     --card: 0 0% 100%;
-    --card-foreground: 250 30% 12%;
+    --card-foreground: 252 40% 10%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 252 40% 10%;
 
-    --popover: 40 15% 99%;
-    --popover-foreground: 220 25% 12%;
-
-    /* Deep slate - authority and confidence */
-    --primary: 252 40% 15%;
+    --primary: 252 42% 14%;
     --primary-foreground: 250 45% 98%;
-
-    /* Soft cream for secondary surfaces */
     --secondary: 250 40% 95%;
     --secondary-foreground: 252 40% 18%;
 
-    --muted: 250 30% 94%;
-    --muted-foreground: 250 10% 45%;
+    --muted: 250 30% 95%;
+    --muted-foreground: 252 12% 38%;
 
-    /* Warm sage green - supportive accent */
-    --accent: 255 80% 60%;
+    --accent: 256 78% 55%;
     --accent-foreground: 0 0% 100%;
+    --accent-text: 256 72% 44%;
 
-    --destructive: 0 65% 55%;
-    --destructive-foreground: 40 20% 98%;
+    --destructive: 0 70% 46%;
+    --destructive-foreground: 0 0% 100%;
 
-    --border: 250 25% 90%;
-    --input: 250 25% 90%;
-    --ring: 255 80% 60%;
+    --border: 250 22% 88%;
+    --input: 252 14% 62%;
+    --ring: 256 78% 55%;
 
-    --radius: 1rem;
+    --success: 158 60% 36%;
+    --success-foreground: 0 0% 100%;
+    --success-text: 160 70% 24%;
+    --warning: 35 92% 48%;
+    --warning-foreground: 252 40% 10%;
+    --warning-text: 30 85% 28%;
+    --info: 205 90% 44%;
 
-    /* Custom tokens */
-    --success: 158 45% 42%;
-    --success-foreground: 40 20% 98%;
-    --warning: 35 90% 55%;
-    --warning-foreground: 220 25% 12%;
-    
-    /* Gradients */
-    --gradient-hero: linear-gradient(135deg, hsl(40 20% 98%) 0%, hsl(40 15% 94%) 100%);
-    --gradient-card: linear-gradient(180deg, hsl(40 15% 99%) 0%, hsl(40 12% 97%) 100%);
-    --gradient-accent: linear-gradient(135deg, hsl(255 80% 60%) 0%, hsl(215 90% 58%) 55%, hsl(185 80% 48%) 100%);
+    --surface: 0 0% 100%;
+    --surface-raised: 0 0% 100%;
+    --surface-sunken: 250 30% 96%;
 
-    /* Shadows */
-    --shadow-sm: 0 1px 2px 0 hsl(220 25% 12% / 0.03);
-    --shadow-md: 0 4px 6px -1px hsl(220 25% 12% / 0.05), 0 2px 4px -2px hsl(220 25% 12% / 0.03);
-    --shadow-lg: 0 10px 15px -3px hsl(220 25% 12% / 0.06), 0 4px 6px -4px hsl(220 25% 12% / 0.04);
-    --shadow-card: 0 1px 3px 0 hsl(220 25% 12% / 0.04), 0 1px 2px -1px hsl(220 25% 12% / 0.04);
-    --shadow-elevated: 0 20px 25px -5px hsl(220 25% 12% / 0.08), 0 8px 10px -6px hsl(220 25% 12% / 0.04);
+    /* the five scoring criteria (also used for lane identity colours) */
+    --crit-1: 256 78% 58%;
+    --crit-2: 200 90% 44%;
+    --crit-3: 160 62% 38%;
+    --crit-4: 330 78% 56%;
+    --crit-5: 36 92% 48%;
 
-    --sidebar-background: 40 15% 97%;
-    --sidebar-foreground: 220 25% 25%;
-    --sidebar-primary: 220 25% 18%;
-    --sidebar-primary-foreground: 40 20% 98%;
-    --sidebar-accent: 40 12% 94%;
-    --sidebar-accent-foreground: 220 25% 18%;
-    --sidebar-border: 40 15% 88%;
-    --sidebar-ring: 255 80% 60%;
+    /* radius scale */
+    --radius: 0.875rem;
+
+    /* gradients */
+    --gradient-accent: linear-gradient(135deg, hsl(256 80% 58%) 0%, hsl(218 90% 56%) 55%, hsl(188 82% 44%) 100%);
+    --gradient-soft: linear-gradient(135deg, hsl(256 90% 96%) 0%, hsl(200 90% 96%) 100%);
+
+    /* elevation */
+    --shadow-sm: 0 1px 2px hsl(252 40% 10% / 0.05);
+    --shadow-card: 0 1px 2px hsl(252 40% 10% / 0.04), 0 8px 24px -12px hsl(252 40% 10% / 0.10);
+    --shadow-raised: 0 2px 4px hsl(252 40% 10% / 0.05), 0 18px 40px -16px hsl(252 60% 30% / 0.22);
+    --shadow-glow: 0 10px 30px -8px hsl(256 80% 55% / 0.45);
+    --shadow-md: var(--shadow-card);
+    --shadow-lg: var(--shadow-raised);
+    --shadow-elevated: var(--shadow-raised);
+
+    /* page backdrop */
+    --aurora-1: 256 90% 70% / 0.16;
+    --aurora-2: 190 90% 55% / 0.12;
+    --aurora-3: 330 90% 70% / 0.08;
+
+    --sidebar-background: 250 30% 97%;
+    --sidebar-foreground: 252 30% 25%;
+    --sidebar-primary: 252 42% 18%;
+    --sidebar-primary-foreground: 250 45% 98%;
+    --sidebar-accent: 250 30% 94%;
+    --sidebar-accent-foreground: 252 42% 18%;
+    --sidebar-border: 250 22% 88%;
+    --sidebar-ring: 256 78% 55%;
   }
 
   .dark {
-    --background: 250 35% 7%;
-    --foreground: 250 20% 96%;
+    --background: 252 40% 6%;
+    --foreground: 250 25% 96%;
 
-    --card: 250 30% 11%;
-    --card-foreground: 40 15% 95%;
+    --card: 252 30% 10%;
+    --card-foreground: 250 25% 96%;
+    --popover: 252 30% 11%;
+    --popover-foreground: 250 25% 96%;
 
-    --popover: 220 22% 11%;
-    --popover-foreground: 40 15% 95%;
+    --primary: 250 25% 96%;
+    --primary-foreground: 252 40% 10%;
+    --secondary: 252 22% 14%;
+    --secondary-foreground: 250 25% 96%;
 
-    --primary: 250 20% 96%;
-    --primary-foreground: 252 40% 12%;
+    --muted: 252 20% 15%;
+    --muted-foreground: 250 12% 70%;
 
-    --secondary: 220 20% 15%;
-    --secondary-foreground: 40 15% 95%;
+    --accent: 256 95% 72%;
+    --accent-foreground: 252 40% 8%;
+    --accent-text: 256 100% 83%;
 
-    --muted: 220 18% 18%;
-    --muted-foreground: 220 10% 60%;
+    --destructive: 0 72% 52%;
+    --destructive-foreground: 0 0% 100%;
 
-    --accent: 255 90% 72%;
-    --accent-foreground: 250 35% 8%;
+    --border: 252 20% 20%;
+    --input: 252 14% 42%;
+    --ring: 256 95% 72%;
 
-    --destructive: 0 62% 45%;
-    --destructive-foreground: 40 15% 95%;
+    --success: 158 55% 46%;
+    --success-foreground: 252 40% 8%;
+    --success-text: 158 62% 64%;
+    --warning: 38 95% 58%;
+    --warning-foreground: 252 40% 8%;
+    --warning-text: 38 95% 68%;
+    --info: 205 90% 62%;
 
-    --border: 220 18% 18%;
-    --input: 220 18% 18%;
-    --ring: 255 90% 72%;
+    --surface: 252 30% 10%;
+    --surface-raised: 252 28% 13%;
+    --surface-sunken: 252 34% 8%;
 
-    --sidebar-background: 220 22% 10%;
-    --sidebar-foreground: 40 12% 90%;
-    --sidebar-primary: 158 40% 50%;
-    --sidebar-primary-foreground: 220 25% 8%;
-    --sidebar-accent: 220 18% 15%;
-    --sidebar-accent-foreground: 40 12% 90%;
-    --sidebar-border: 220 18% 18%;
-    --sidebar-ring: 158 40% 50%;
+    --crit-1: 256 95% 72%;
+    --crit-2: 200 92% 60%;
+    --crit-3: 160 62% 52%;
+    --crit-4: 330 85% 68%;
+    --crit-5: 38 95% 58%;
+
+    --gradient-soft: linear-gradient(135deg, hsl(256 40% 14%) 0%, hsl(205 40% 12%) 100%);
+
+    --shadow-sm: 0 1px 2px hsl(0 0% 0% / 0.4);
+    --shadow-card: 0 1px 0 hsl(0 0% 100% / 0.04) inset, 0 12px 32px -14px hsl(0 0% 0% / 0.7);
+    --shadow-raised: 0 1px 0 hsl(0 0% 100% / 0.06) inset, 0 24px 48px -18px hsl(0 0% 0% / 0.8);
+    --shadow-glow: 0 10px 34px -8px hsl(256 95% 65% / 0.5);
+
+    --aurora-1: 256 90% 60% / 0.20;
+    --aurora-2: 190 90% 50% / 0.12;
+    --aurora-3: 330 90% 60% / 0.09;
+
+    --sidebar-background: 252 30% 9%;
+    --sidebar-foreground: 250 20% 90%;
+    --sidebar-primary: 256 95% 72%;
+    --sidebar-primary-foreground: 252 40% 8%;
+    --sidebar-accent: 252 22% 14%;
+    --sidebar-accent-foreground: 250 20% 90%;
+    --sidebar-border: 252 20% 20%;
+    --sidebar-ring: 256 95% 72%;
   }
 }
 
@@ -114,62 +161,85 @@
     @apply border-border;
   }
 
+  html {
+    -webkit-text-size-adjust: 100%;
+    color-scheme: light;
+  }
+  html.dark {
+    color-scheme: dark;
+  }
+
   body {
     @apply bg-background text-foreground antialiased;
-    font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+    font-family: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-feature-settings: "ss01", "cv11";
     background-image:
-      radial-gradient(900px 540px at 6% -10%, hsl(255 90% 70% / 0.18), transparent 62%),
-      radial-gradient(760px 480px at 100% 0%, hsl(190 90% 55% / 0.14), transparent 60%),
-      radial-gradient(720px 480px at 60% 108%, hsl(330 90% 70% / 0.12), transparent 62%);
+      radial-gradient(900px 540px at 6% -10%, hsl(var(--aurora-1)), transparent 62%),
+      radial-gradient(760px 480px at 100% 0%, hsl(var(--aurora-2)), transparent 60%),
+      radial-gradient(720px 480px at 60% 108%, hsl(var(--aurora-3)), transparent 62%);
     background-attachment: fixed;
   }
 
   h1, h2, h3, h4, h5, h6 {
     @apply tracking-tight font-semibold;
+    text-wrap: balance;
   }
+
+  p { text-wrap: pretty; }
+
+  /* One clear, consistent focus ring for every interactive element */
+  :focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 2px;
+    border-radius: 0.5rem;
+  }
+
+  ::selection { background: hsl(var(--accent) / 0.28); }
 }
 
 @layer components {
-  .card-elevated {
-    @apply rounded-2xl border border-border;
-    background: hsl(var(--card) / 0.72);
-    backdrop-filter: blur(14px) saturate(1.4);
-    -webkit-backdrop-filter: blur(14px) saturate(1.4);
+  /* ---- type scale ---------------------------------------------------- */
+  .t-display { font-size: clamp(2rem, 1.35rem + 2.8vw, 3.25rem); line-height: 1.04; font-weight: 800; letter-spacing: -0.035em; }
+  .t-headline { font-size: clamp(1.625rem, 1.2rem + 1.8vw, 2.5rem); line-height: 1.1; font-weight: 750; letter-spacing: -0.03em; }
+  .t-title { font-size: 1.25rem; line-height: 1.3; font-weight: 700; letter-spacing: -0.02em; }
+  .t-lead { font-size: 1.0625rem; line-height: 1.6; }
+  .t-body { font-size: 0.9375rem; line-height: 1.6; }
+  .t-small { font-size: 0.8125rem; line-height: 1.5; }
+  .t-eyebrow { font-size: 0.6875rem; line-height: 1; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: hsl(var(--accent-text)); }
+  .t-label { font-size: 0.6875rem; line-height: 1.2; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: hsl(var(--muted-foreground)); }
+
+  /* ---- surfaces ------------------------------------------------------ */
+  .surface {
+    @apply rounded-2xl border border-border bg-surface;
     box-shadow: var(--shadow-card);
   }
-
-  .card-elevated:hover {
-    box-shadow: var(--shadow-md);
+  .surface-raised {
+    @apply rounded-3xl border border-border bg-surface-raised;
+    box-shadow: var(--shadow-raised);
   }
+  .surface-tint {
+    @apply rounded-2xl border;
+    background: var(--gradient-soft);
+    border-color: hsl(var(--accent) / 0.28);
+  }
+  .surface-sunken { @apply rounded-xl bg-surface-sunken border border-border/70; }
 
-  /* Full-screen wrappers set an opaque bg-background; let the page's aurora show through. */
-  div.min-h-screen.bg-background { background-color: transparent; }
-
+  /* kept for older markup */
+  .card-elevated {
+    @apply rounded-2xl border border-border bg-surface;
+    box-shadow: var(--shadow-card);
+  }
   .card-interactive {
     @apply card-elevated transition-all duration-200 cursor-pointer;
   }
-
   .card-interactive:hover {
     @apply border-accent/50;
-    box-shadow: var(--shadow-lg);
+    box-shadow: var(--shadow-raised);
     transform: translateY(-2px);
   }
-
   .card-selected {
     @apply border-accent bg-accent/5;
-    box-shadow: 0 0 0 2px hsl(var(--accent) / 0.2);
-  }
-
-  .badge-low {
-    @apply bg-muted text-muted-foreground;
-  }
-
-  .badge-medium {
-    @apply bg-warning/15 text-warning-dark;
-  }
-
-  .badge-high {
-    @apply bg-success/15 text-success;
+    box-shadow: 0 0 0 2px hsl(var(--accent) / 0.25);
   }
 
   .gradient-text {
@@ -178,60 +248,56 @@
     background-clip: text;
     color: transparent;
   }
+  .gradient-fill { background-image: var(--gradient-accent); }
+
+  /* ---- status badges ------------------------------------------------- */
+  .badge-low { @apply bg-muted text-muted-foreground; }
+  .badge-medium { @apply bg-warning/15 text-warning-dark; }
+  .badge-high { @apply bg-success/15 text-success-text; }
+
+  /* ---- loading ------------------------------------------------------- */
+  .skeleton {
+    @apply relative overflow-hidden rounded-lg bg-muted;
+  }
+  .skeleton::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background: linear-gradient(90deg, transparent, hsl(var(--foreground) / 0.06), transparent);
+    animation: shimmer 1.6s infinite;
+  }
 
   .slide-container {
-    @apply rounded-2xl p-8 border border-border min-h-[400px];
-    background: hsl(var(--card) / 0.8);
-    backdrop-filter: blur(14px);
-    box-shadow: var(--shadow-elevated);
+    @apply surface-raised p-6 sm:p-10 min-h-[360px];
   }
 }
 
 @layer utilities {
-  .text-balance {
-    text-wrap: balance;
-  }
+  .text-balance { text-wrap: balance; }
+  .tabular { font-variant-numeric: tabular-nums; }
 
-  .animate-fade-in {
-    animation: fadeIn 0.4s ease-out;
-  }
+  .animate-fade-in { animation: fadeIn 0.4s ease-out both; }
+  .animate-slide-up { animation: slideUp 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  .animate-scale-in { animation: scaleIn 0.3s ease-out both; }
 
-  .animate-slide-up {
-    animation: slideUp 0.5s ease-out;
-  }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes slideUp { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes scaleIn { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: scale(1); } }
+}
 
-  .animate-scale-in {
-    animation: scaleIn 0.3s ease-out;
+/* Motion is decoration here: switch it off for anyone who asks the OS for less. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
+  .skeleton::after { display: none; }
+}
 
-  @keyframes fadeIn {
-    from {
-      opacity: 0;
-    }
-    to {
-      opacity: 1;
-    }
-  }
-
-  @keyframes slideUp {
-    from {
-      opacity: 0;
-      transform: translateY(20px);
-    }
-    to {
-      opacity: 1;
-      transform: translateY(0);
-    }
-  }
-
-  @keyframes scaleIn {
-    from {
-      opacity: 0;
-      transform: scale(0.95);
-    }
-    to {
-      opacity: 1;
-      transform: scale(1);
-    }
-  }
+/* Keep the fixed aurora from repainting on small phones */
+@media (max-width: 640px) {
+  body { background-attachment: scroll; }
 }
