@@ -1,5 +1,6 @@
 import { Button } from '@/components/ui/button';
 import { MVPLane, LaneTradeoffs } from '@/types/mvp';
+import { CRITERIA, CriterionKey, DEFAULT_WEIGHTS, WEIGHT_DEFAULT, WEIGHT_MAX, WEIGHT_MIN, Weights, scoreLane } from '@/lib/scoring';
 import { ArrowLeft, Home } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -9,15 +10,11 @@ interface TradeoffEvaluationScreenProps {
   onRecommendation: () => void;
   onBack: () => void;
   onHome: () => void;
+  /** How much each criterion matters to you (1-5). Defaults to 3 for all, which is a plain sum. */
+  weights?: Weights;
+  onWeightChange?: (key: CriterionKey, value: number) => void;
+  onResetWeights?: () => void;
 }
-
-const criteria = [
-  { key: 'userUrgency', label: 'User Urgency', description: 'How immediate is the pain?' },
-  { key: 'easeOfValidation', label: 'Ease of Validation', description: 'How quickly can you test it?' },
-  { key: 'scopeDiscipline', label: 'Scope Discipline', description: 'How easy to keep focused?' },
-  { key: 'differentiation', label: 'Differentiation', description: 'How unique is this approach?' },
-  { key: 'founderLeverage', label: 'Founder Leverage', description: 'Can you build this yourself?' },
-] as const;
 
 function RatingBadge({ level, explanation }: { level: 'low' | 'medium' | 'high'; explanation: string }) {
   return (
@@ -40,7 +37,10 @@ function RatingBadge({ level, explanation }: { level: 'low' | 'medium' | 'high';
   );
 }
 
-export function TradeoffEvaluationScreen({ lanes, tradeoffs, onRecommendation, onBack, onHome }: TradeoffEvaluationScreenProps) {
+export function TradeoffEvaluationScreen({ lanes, tradeoffs, onRecommendation, onBack, onHome, weights = DEFAULT_WEIGHTS, onWeightChange, onResetWeights }: TradeoffEvaluationScreenProps) {
+  const scores = tradeoffs.map((t) => scoreLane(t, weights));
+  const best = Math.max(0, ...scores.map((x) => x.total));
+  const customised = CRITERIA.some((c) => weights[c.key] !== WEIGHT_DEFAULT);
   return (
     <div className="min-h-screen flex flex-col px-6 py-12 animate-fade-in">
       {/* Navigation buttons */}
@@ -77,6 +77,7 @@ export function TradeoffEvaluationScreen({ lanes, tradeoffs, onRecommendation, o
 
         <p className="text-muted-foreground text-center mb-12 max-w-xl">
           Hover over each rating to see the reasoning. No lane is perfect—we're finding the strongest starting point.
+          Set how much each criterion matters to you (1 to 5) and the scores update.
         </p>
 
         {/* Comparison table */}
@@ -96,11 +97,31 @@ export function TradeoffEvaluationScreen({ lanes, tradeoffs, onRecommendation, o
               </tr>
             </thead>
             <tbody>
-              {criteria.map((criterion) => (
+              {CRITERIA.map((criterion) => (
                 <tr key={criterion.key} className="hover:bg-muted/30 transition-colors">
                   <td className="py-4 px-4 border-b border-border">
                     <div className="font-medium text-sm text-foreground">{criterion.label}</div>
                     <div className="text-xs text-muted-foreground">{criterion.description}</div>
+                    {onWeightChange && (
+                      <div className="mt-2 flex items-center gap-1" role="group" aria-label={`Importance of ${criterion.label}`}>
+                        <span className="text-[10px] uppercase tracking-wide text-muted-foreground mr-1">Matters</span>
+                        {Array.from({ length: WEIGHT_MAX - WEIGHT_MIN + 1 }, (_, i) => i + WEIGHT_MIN).map((n) => (
+                          <button
+                            key={n}
+                            type="button"
+                            onClick={() => onWeightChange(criterion.key, n)}
+                            aria-pressed={weights[criterion.key] === n}
+                            aria-label={`${criterion.label} importance ${n} of ${WEIGHT_MAX}`}
+                            className={cn(
+                              'w-6 h-6 rounded text-xs font-medium border transition-colors',
+                              weights[criterion.key] === n ? 'bg-accent text-accent-foreground border-accent' : 'border-border text-muted-foreground hover:border-accent'
+                            )}
+                          >
+                            {n}
+                          </button>
+                        ))}
+                      </div>
+                    )}
                   </td>
                   {tradeoffs.map((tradeoff) => {
                     const rating = tradeoff[criterion.key as keyof Omit<LaneTradeoffs, 'laneId'>];
@@ -112,6 +133,21 @@ export function TradeoffEvaluationScreen({ lanes, tradeoffs, onRecommendation, o
                   })}
                 </tr>
               ))}
+              <tr className="bg-muted/30">
+                <td className="py-4 px-4">
+                  <div className="font-medium text-sm text-foreground">Weighted score</div>
+                  <div className="text-xs text-muted-foreground">{customised ? 'Using your priorities' : 'All criteria equal'}</div>
+                  {customised && onResetWeights && (
+                    <button type="button" onClick={onResetWeights} className="mt-1 text-xs text-accent hover:underline">Reset priorities</button>
+                  )}
+                </td>
+                {scores.map((sc) => (
+                  <td key={sc.laneId} className="text-center py-4 px-4">
+                    <div className={cn('text-lg font-semibold', sc.total === best ? 'text-accent' : 'text-foreground')}>{sc.percent}%</div>
+                    <div className="text-xs text-muted-foreground">{sc.total} of {sc.max}</div>
+                  </td>
+                ))}
+              </tr>
             </tbody>
           </table>
         </div>

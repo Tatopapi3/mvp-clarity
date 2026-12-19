@@ -1,79 +1,143 @@
-# Welcome to your Lovable project
+# MVP Clarity
 
-## Project info
+**Decide what's worth building first.** A guided, AI-assisted flow that takes a founder's raw idea, turns it into three competing MVP "lanes", scores them on five criteria, and ends with a one-page commitment: who it's for, the one action the MVP supports, what you are *not* building, your biggest risk and the next step.
 
-**URL**: https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID
+![React](https://img.shields.io/badge/React_18-20232a?style=flat-square&logo=react)
+![Vite](https://img.shields.io/badge/Vite_5-646cff?style=flat-square&logo=vite&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178c6?style=flat-square&logo=typescript&logoColor=white)
+![Supabase](https://img.shields.io/badge/Supabase-3ecf8e?style=flat-square&logo=supabase&logoColor=white)
+![Claude](https://img.shields.io/badge/Claude-d97757?style=flat-square)
+![shadcn/ui](https://img.shields.io/badge/shadcn%2Fui-000?style=flat-square)
 
-## How can I edit this code?
+> **Live demo: not published yet.** The app needs a sign-in and a deployed backend; there is no public URL to link. Run it locally with the steps below.
 
-There are several ways of editing your application.
+## The problem
 
-**Use Lovable**
+Non-technical founders rarely fail for lack of ideas; they fail by trying to build everything at once. MVP Clarity forces the choice: it makes you compare *different* ways of solving the problem, shows the trade-offs honestly, and makes you commit to one narrow bet (and to what you will leave out) before any code is written.
 
-Simply visit the [Lovable Project](https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID) and start prompting.
+## How it works for the user
 
-Changes made via Lovable will be committed automatically to this repo.
+1. **Idea**: describe what you want to build (up to 2,000 characters).
+2. **Lanes**: Claude proposes exactly three distinct MVP lanes. Each has a target user, a core problem and one primary action.
+3. **Trade-offs**: every lane is rated low / medium / high, with a written reason, on five criteria: *user urgency*, *ease of validation*, *scope discipline*, *differentiation* and *founder leverage*.
+4. **Recommendation**: lanes are scored (high = 3, medium = 2, low = 1 per criterion) and the top one is recommended. On the trade-off screen you can set how much each criterion matters to you (1 to 5, default 3 for all, which is a plain sum); the weighted score per lane updates live, is remembered in your browser, and drives the recommendation. Ties go to the earlier lane. You can pick a different lane, but you must write a reason for overriding the recommendation.
+5. **Commitment**: a one-page decision: target user, core problem, one-action MVP, **four things you are not building**, biggest risk, next step.
+6. **Slides**: six pitch slides generated from the commitment, with a slide viewer.
+7. **Spec**: a one-page shareable specification, copy to clipboard or download as `mvp-specification.md`.
 
-**Use your preferred IDE**
+Every session is saved to your account, so you can leave and resume from the sessions list, or delete a session.
 
-If you want to work locally using your own IDE, you can clone this repo and push changes. Pushed changes will also be reflected in Lovable.
+## Architecture
 
-The only requirement is having Node.js & npm installed - [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)
-
-Follow these steps:
-
-```sh
-# Step 1: Clone the repository using the project's Git URL.
-git clone <YOUR_GIT_URL>
-
-# Step 2: Navigate to the project directory.
-cd <YOUR_PROJECT_NAME>
-
-# Step 3: Install the necessary dependencies.
-npm i
-
-# Step 4: Start the development server with auto-reloading and an instant preview.
-npm run dev
+```
+React SPA (Vite) ──────────────► Supabase
+  shadcn/ui · Tailwind            ├─ Auth (email + password)
+  react-router · React Query      ├─ Postgres: profiles, mvp_sessions   (Row Level Security: own rows only)
+                                  └─ Edge Functions (Deno)
+                                       ├─ generate-mvp ───► Anthropic Messages API  (fallback: Lovable AI gateway)
+                                       └─ send-password-reset ──► Resend (email)
 ```
 
-**Edit a file directly in GitHub**
+- **`generate-mvp`** is one edge function with five request types (`lanes`, `tradeoffs`, `commitment`, `slides`, `spec`). Each asks the model to answer through a single tool call with a JSON schema, so the UI always gets structured data.
+- **Auth and abuse controls**: every request must carry a valid Supabase user token (verified with `auth.getUser` inside the function); inputs are validated and length-limited (idea ≤ 2,000 chars, fields ≤ 500, at most 5 lanes); a best-effort per-user limit of 40 requests per hour blunts runaway loops.
+- **Model**: uses Anthropic when the `ANTHROPIC_API_KEY` secret is set on the Supabase project (default model `claude-sonnet-5-5`, overridable with `ANTHROPIC_MODEL`). If the secret is absent it falls back to the Lovable AI gateway.
+- **Database**: `mvp_sessions` stores the idea, current step, lanes, trade-offs, selected lane, commitment, slides and spec as JSONB/text per user. `profiles` is created automatically for each new user by a trigger. RLS policies restrict select / insert / update / delete to the row owner.
+- **`send-password-reset`** is a custom reset-email flow with its own limits (3 requests per email and 10 per IP per hour) and an allow-list of redirect origins to prevent open redirects.
 
-- Navigate to the desired file(s).
-- Click the "Edit" button (pencil icon) at the top right of the file view.
-- Make your changes and commit the changes.
+## Tech stack
 
-**Use GitHub Codespaces**
+React 18 · TypeScript · Vite 5 · Tailwind CSS 3 · shadcn/ui (Radix) · React Router 6 · TanStack Query · Supabase (Auth, Postgres, Edge Functions) · Anthropic Claude · Resend · Vitest.
 
-- Navigate to the main page of your repository.
-- Click on the "Code" button (green button) near the top right.
-- Select the "Codespaces" tab.
-- Click on "New codespace" to launch a new Codespace environment.
-- Edit files directly within the Codespace and commit and push your changes once you're done.
+Originally scaffolded with [Lovable](https://lovable.dev) and extended by hand (Anthropic integration, rate limiting, visual refresh).
 
-## What technologies are used for this project?
+## Getting started
 
-This project is built with:
+Requires Node.js 18+ and a Supabase project (or access to the existing one).
 
-- Vite
-- TypeScript
-- React
-- shadcn-ui
-- Tailwind CSS
+```bash
+git clone https://github.com/Tatopapi3/mvp-clarity.git
+cd mvp-clarity
+npm ci               # npm is the only package manager (package-lock.json)
+npm run dev          # http://localhost:8080 (see vite.config.ts)
+```
 
-## How can I deploy this project?
+The frontend reads its Supabase connection from `.env`, which is committed with the project's public URL and publishable (anon) key. These are designed to be exposed in a browser bundle; security comes from Row Level Security, not from hiding them. To point the app at your own Supabase project, replace the three values.
 
-Simply open [Lovable](https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID) and click on Share -> Publish.
+To run the backend yourself:
 
-## Can I connect a custom domain to my Lovable project?
+```bash
+# with the Supabase CLI, linked to your project
+supabase db push                                   # applies supabase/migrations
+supabase secrets set ANTHROPIC_API_KEY=...         # optional but recommended
+supabase secrets set RESEND_API_KEY=...            # needed for password-reset emails
+supabase functions deploy generate-mvp send-password-reset
+```
 
-Yes, you can!
+Scripts: `npm run build`, `npm run preview`, `npm test` (vitest), `npm run lint`. CI (`.github/workflows/ci.yml`) runs `npm ci`, lint, test and build on every push and pull request.
 
-To connect a domain, navigate to Project > Settings > Domains and click Connect Domain.
+**Tests** cover the weighted scoring (equal weights reproduce the old sum, clamping, ties), the password-reset redirect validator (look-alike hosts, open-redirect tricks, wildcards, credentials) and the weights UI.
 
-Read more here: [Setting up a custom domain](https://docs.lovable.dev/features/custom-domain#custom-domain)
+## Configuration
 
-## AI key
+**Frontend (`.env`)**
 
-The `generate-mvp` edge function calls Anthropic when an `ANTHROPIC_API_KEY` secret is set on the Supabase project
-(optionally `ANTHROPIC_MODEL`, default `claude-sonnet-5-5`). Without it, it falls back to the Lovable AI gateway.
-Requests require a signed-in user and are rate limited per user.
+| Name | Purpose |
+| --- | --- |
+| `VITE_SUPABASE_URL` | Supabase project URL |
+| `VITE_SUPABASE_PUBLISHABLE_KEY` | Public anon key (safe in the browser; RLS protects data) |
+| `VITE_SUPABASE_PROJECT_ID` | Supabase project id |
+
+**Edge function secrets (Supabase dashboard or `supabase secrets set`)**
+
+| Name | Used by | Purpose |
+| --- | --- | --- |
+| `ANTHROPIC_API_KEY` | generate-mvp | Use Claude directly. If unset, falls back to the Lovable AI gateway. |
+| `ANTHROPIC_MODEL` | generate-mvp | Optional; default `claude-sonnet-5-5`. |
+| `LOVABLE_API_KEY` | generate-mvp | Fallback AI gateway (provided on Lovable-hosted projects). |
+| `RESEND_API_KEY` | send-password-reset | Sends the reset email. |
+| `ALLOWED_REDIRECT_ORIGINS` | send-password-reset | Comma-separated exact origins the reset link may point at, for example `https://your-site.vercel.app`. Entries must be plain `https` origins (no path, wildcard or credentials; `http` only for localhost). The first entry is the fallback; the original Lovable preview origins and any `localhost` origin are always allowed. |
+| `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` | both | Provided automatically by Supabase. |
+
+## Project structure
+
+```
+src/
+  pages/Index.tsx            the step machine: landing → idea → lanes → trade-offs → recommendation → commitment → slides → spec
+  components/screens/        one component per step, plus AuthScreen and SessionsListScreen
+  contexts/AuthContext.tsx   sign up / sign in / sign out
+  hooks/use-mvp-sessions.ts  create, load, update, delete saved sessions
+  lib/api.ts                 client for the generate-mvp function
+  lib/scoring.ts             pure weighted scoring (1-5 weight per criterion) and ranking
+  types/mvp.ts               lane, trade-off, commitment and slide types
+  integrations/supabase/     generated client and DB types
+supabase/
+  functions/generate-mvp/    the AI function
+  functions/_shared/redirect.ts   pure, tested allow-list for the reset redirect
+  functions/send-password-reset/
+  migrations/                profiles and mvp_sessions with RLS
+```
+
+## Deploying
+
+The Vite build (`npm run build`) outputs a static site in `dist/`. `vercel.json` is included (Vite build plus an SPA rewrite so client routes such as `/reset-password` load). To publish on Vercel:
+
+1. Import the repository in Vercel and set the frontend environment variables `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` and `VITE_SUPABASE_PROJECT_ID` (see `.env.example`).
+2. Set the edge function secrets in Supabase (`supabase secrets set ...`): `ANTHROPIC_API_KEY` and `RESEND_API_KEY`, and **`ALLOWED_REDIRECT_ORIGINS=https://your-site.vercel.app`** so password-reset emails link back to your site instead of the old Lovable preview origin.
+3. In Supabase Auth settings, add your site URL and `https://your-site.vercel.app/reset-password` to the allowed redirect URLs.
+4. Deploy the functions (`supabase functions deploy generate-mvp send-password-reset`).
+
+The repository's GitHub Pages site serves the unbuilt `index.html` and renders blank; it is not a working deployment.
+
+## Known limitations
+
+- Not deployed publicly yet (see above); the steps in Deploying are ready but not yet run.
+- The rate limiters are in memory per edge instance, so they are a speed bump, not a hard quota; a shared store would fix that.
+- Criterion weights are remembered per browser, not saved with each session.
+- Component test coverage is focused on the scoring and weights UI; the other screens and the edge functions' AI calls are not covered by automated tests.
+- `npm run lint` reports 8 `react-refresh` warnings from generated shadcn/ui files (no errors).
+- Email + password only (no social login).
+
+## Built by
+
+**Juan Fernandez**, AI Product Engineer.
+Code: [github.com/Tatopapi3/mvp-clarity](https://github.com/Tatopapi3/mvp-clarity) · Portfolio: [juanfernandez-portfolio.vercel.app](https://juanfernandez-portfolio.vercel.app)

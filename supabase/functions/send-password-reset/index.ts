@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.91.0";
+import { parseAllowedOrigins, resolveRedirectOrigin, resetRedirectUrl } from "../_shared/redirect.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -35,19 +36,10 @@ function checkRateLimit(key: string, maxRequests: number): boolean {
   return true;
 }
 
-// Allowed origins for redirect URL - prevents open redirect attacks
-const ALLOWED_ORIGINS = [
-  "https://8d101357-b908-43f6-8114-eba3227f1271.lovableproject.com",
-  "https://id-preview--8d101357-b908-43f6-8114-eba3227f1271.lovable.app",
-];
-
-function getValidOrigin(requestOrigin: string | null): string {
-  if (requestOrigin && ALLOWED_ORIGINS.includes(requestOrigin)) {
-    return requestOrigin;
-  }
-  // Default to the first allowed origin if request origin is invalid
-  return ALLOWED_ORIGINS[0];
-}
+// Allowed origins for the redirect URL (prevents open-redirect attacks). Configure your deployed site with the
+// ALLOWED_REDIRECT_ORIGINS secret (comma separated, exact origins such as https://mvp-clarity.vercel.app);
+// the first configured origin is also the fallback. See supabase/functions/_shared/redirect.ts.
+const ALLOWED_ORIGINS = parseAllowedOrigins(Deno.env.get("ALLOWED_REDIRECT_ORIGINS"));
 
 serve(async (req: Request): Promise<Response> => {
   // Handle CORS preflight requests
@@ -122,8 +114,7 @@ serve(async (req: Request): Promise<Response> => {
 
     // Validate and get the redirect origin
     const requestOrigin = req.headers.get("origin");
-    const validOrigin = getValidOrigin(requestOrigin);
-    const redirectTo = `${validOrigin}/reset-password`;
+    const redirectTo = resetRedirectUrl(resolveRedirectOrigin(requestOrigin, ALLOWED_ORIGINS));
 
     // Generate password reset link
     const { data, error: resetError } = await supabase.auth.admin.generateLink({

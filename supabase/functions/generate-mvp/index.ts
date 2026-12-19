@@ -178,8 +178,20 @@ function overRateLimit(userId: string): boolean {
   return false;
 }
 
-// deno-lint-ignore no-explicit-any
-async function callAnthropic(apiKey: string, system: string, user: string, tools: any[], toolChoice: any) {
+interface ToolDef {
+  type?: string;
+  function: { name: string; description: string; parameters: Record<string, unknown> };
+}
+interface ToolChoice {
+  type?: string;
+  function?: { name?: string };
+}
+interface AnthropicBlock {
+  type: string;
+  input?: unknown;
+}
+
+async function callAnthropic(apiKey: string, system: string, user: string, tools: ToolDef[], toolChoice: ToolChoice | undefined) {
   const tool = tools[0]?.function;
   const response = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
@@ -204,8 +216,7 @@ async function callAnthropic(apiKey: string, system: string, user: string, tools
     throw new AiError(502, "AI service error");
   }
   const data = await response.json();
-  // deno-lint-ignore no-explicit-any
-  const block = data.content?.find((b: any) => b.type === "tool_use");
+  const block = (data.content as AnthropicBlock[] | undefined)?.find((b) => b.type === "tool_use");
   if (!block?.input) throw new Error("No valid response from AI");
   return block.input;
 }
@@ -276,8 +287,8 @@ serve(async (req) => {
 
     let systemPrompt = "";
     let userPrompt = "";
-    let tools: any[] = [];
-    let toolChoice: any = undefined;
+    let tools: ToolDef[] = [];
+    let toolChoice: ToolChoice | undefined = undefined;
 
     switch (type) {
       case "lanes": {
