@@ -22,7 +22,8 @@ import { RecommendationScreen } from '@/components/screens/RecommendationScreen'
 import { CommitmentOutputScreen } from '@/components/screens/CommitmentOutputScreen';
 import { SlidesScreen } from '@/components/screens/SlidesScreen';
 import { SpecScreen } from '@/components/screens/SpecScreen';
-import { LoadingSpinner } from '@/components/ui/loading-spinner';
+import { AppShell } from '@/components/layout/AppShell';
+import { BrandMark } from '@/components/Brand';
 
 const initialState: AppState = {
   step: 'landing',
@@ -269,8 +270,11 @@ const Index = () => {
   // Show loading spinner while checking auth
   if (authLoading) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <LoadingSpinner size="lg" />
+      <div className="flex min-h-screen items-center justify-center" role="status" aria-live="polite">
+        <div className="flex flex-col items-center gap-4">
+          <BrandMark className="h-12 w-12 animate-pulse-soft" />
+          <p className="text-sm font-medium text-muted-foreground">Loading MVP Clarity…</p>
+        </div>
       </div>
     );
   }
@@ -391,9 +395,9 @@ const Index = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background">
+    <AppShell onHome={handleStartOver} onSignOut={handleSignOut} userLabel={user.email ?? undefined}>
       {renderScreen()}
-    </div>
+    </AppShell>
   );
 };
 

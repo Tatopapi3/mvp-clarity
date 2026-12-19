@@ -1,9 +1,10 @@
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { ScrollArea } from '@/components/ui/scroll-area';
-import { Sparkles, Plus, Trash2, Clock, ChevronRight } from 'lucide-react';
-import { MVPSession } from '@/hooks/use-mvp-sessions';
+import { Plus, Trash2, Clock, ChevronRight, Check, ArrowRight } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
+import { Button } from '@/components/ui/button';
+import { MVPSession } from '@/hooks/use-mvp-sessions';
+import { EmptyStackArt } from '@/components/visual/Illustrations';
+import { FLOW_STEPS, stepNumber } from '@/components/layout/flow';
+import { cn } from '@/lib/utils';
 
 interface SessionsListScreenProps {
   sessions: MVPSession[];
@@ -11,18 +12,44 @@ interface SessionsListScreenProps {
   onNewSession: () => void;
   onLoadSession: (session: MVPSession) => void;
   onDeleteSession: (sessionId: string) => void;
+  /** Sign out now lives in the app header; kept so existing callers still type-check. */
   onSignOut?: () => void;
 }
 
 const stepLabels: Record<string, string> = {
-  'idea-input': 'Idea Input',
-  'lane-generation': 'Lane Generation',
-  'tradeoff-evaluation': 'Tradeoff Evaluation',
-  'recommendation': 'Recommendation',
-  'commitment-output': 'Commitment',
-  'slides': 'Slides',
-  'spec': 'Spec Complete',
+  'idea-input': 'Idea',
+  'lane-generation': 'Lanes',
+  'tradeoff-evaluation': 'Compare',
+  'recommendation': 'Decide',
+  'commitment-output': 'Decided',
+  'slides': 'Decided',
+  'spec': 'Decided',
 };
+
+const isDecided = (step: string) => step === 'commitment-output' || step === 'slides' || step === 'spec';
+
+/** Four little segments that show how far a session got. */
+function SessionProgress({ step }: { step: string }) {
+  const done = isDecided(step);
+  const at = done ? FLOW_STEPS.length : stepNumber(step);
+  return (
+    <span className="flex items-center gap-1.5" aria-hidden>
+      {FLOW_STEPS.map((s, i) => (
+        <span key={s.id} className={cn('h-1.5 w-7 rounded-full', i < at ? 'bg-accent' : 'bg-muted')} />
+      ))}
+    </span>
+  );
+}
+
+function SessionSkeleton() {
+  return (
+    <div className="surface p-5" aria-hidden>
+      <div className="skeleton h-4 w-3/4" />
+      <div className="skeleton mt-3 h-3 w-1/3" />
+      <div className="skeleton mt-5 h-1.5 w-32" />
+    </div>
+  );
+}
 
 export function SessionsListScreen({
   sessions,
@@ -30,102 +57,104 @@ export function SessionsListScreen({
   onNewSession,
   onLoadSession,
   onDeleteSession,
-  onSignOut,
 }: SessionsListScreenProps) {
   return (
-    <div className="min-h-screen flex flex-col items-center px-6 py-12 animate-fade-in bg-muted">
-      <div className="w-full max-w-3xl space-y-8">
-        {/* Header */}
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-4">
-            <div className="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-accent/10 text-accent">
-              <Sparkles className="w-6 h-6" />
-            </div>
-            <div>
-              <h1 className="text-2xl font-semibold text-foreground">MVP Clarity</h1>
-              <p className="text-sm text-muted-foreground">Your saved sessions</p>
-            </div>
+    <div className="mx-auto w-full max-w-3xl px-4 pb-24 pt-8 sm:px-6 sm:pt-12 animate-fade-in">
+      <header>
+        <p className="t-eyebrow mb-3">Your workspace</p>
+        <h1 className="t-headline">Your MVP decisions</h1>
+        <p className="t-lead mt-3 max-w-xl text-muted-foreground">
+          Every idea you scope is saved here. Pick one up where you left off, or start a fresh decision.
+        </p>
+      </header>
+
+      {/* Primary action */}
+      <button
+        type="button"
+        onClick={onNewSession}
+        className="group mt-8 flex w-full items-center justify-between gap-4 rounded-3xl p-5 text-left text-white shadow-glow transition-transform hover:-translate-y-0.5 gradient-fill sm:p-6"
+      >
+        <span className="flex items-center gap-4">
+          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/20">
+            <Plus className="h-6 w-6" aria-hidden />
+          </span>
+          <span>
+            <span className="block text-lg font-extrabold tracking-tight">Start New MVP Decision</span>
+            <span className="mt-0.5 block text-sm text-white/90">One sentence in, a committed MVP out.</span>
+          </span>
+        </span>
+        <ArrowRight className="hidden h-5 w-5 shrink-0 transition-transform group-hover:translate-x-1 sm:block" aria-hidden />
+      </button>
+
+      <section className="mt-12" aria-labelledby="recent-title">
+        <div className="mb-4 flex items-baseline justify-between">
+          <h2 id="recent-title" className="t-title">Recent sessions</h2>
+          {!isLoading && sessions.length > 0 && <span className="t-small text-muted-foreground">{sessions.length} saved</span>}
+        </div>
+
+        {isLoading ? (
+          <div className="space-y-3" role="status" aria-label="Loading your sessions">
+            <SessionSkeleton />
+            <SessionSkeleton />
+            <SessionSkeleton />
+            <span className="sr-only">Loading your sessions</span>
           </div>
-          {onSignOut && (
-            <Button variant="ghost" size="sm" onClick={onSignOut}>
-              Sign out
+        ) : sessions.length === 0 ? (
+          <div className="surface flex flex-col items-center px-6 py-10 text-center">
+            <EmptyStackArt className="max-w-[13rem]" />
+            <h3 className="t-title mt-4">No decisions yet</h3>
+            <p className="t-body mt-1.5 max-w-sm text-muted-foreground">
+              Start with one rough sentence about your idea. We&apos;ll help you find the strongest place to begin.
+            </p>
+            <Button onClick={onNewSession} className="mt-5" size="lg">
+              <Plus aria-hidden /> Start your first decision
             </Button>
-          )}
-        </div>
-
-        {/* New Session Button */}
-        <Button onClick={onNewSession} className="w-full" size="lg">
-          <Plus className="w-5 h-5 mr-2" />
-          Start New MVP Decision
-        </Button>
-
-        {/* Sessions List */}
-        <div className="space-y-4">
-          <h2 className="text-lg font-medium text-foreground">Recent Sessions</h2>
-          
-          {isLoading ? (
-            <div className="text-center py-12 text-muted-foreground">
-              Loading sessions...
-            </div>
-          ) : sessions.length === 0 ? (
-            <Card className="border-dashed">
-              <CardContent className="py-12 text-center">
-                <p className="text-muted-foreground">
-                  No sessions yet. Start your first MVP decision!
-                </p>
-              </CardContent>
-            </Card>
-          ) : (
-            <ScrollArea className="h-[calc(100vh-350px)]">
-              <div className="space-y-3 pr-4">
-                {sessions.map((session) => (
-                  <Card 
-                    key={session.id} 
-                    className="group hover:shadow-md transition-all cursor-pointer"
+          </div>
+        ) : (
+          <ul className="space-y-3">
+            {sessions.map((session) => {
+              const decided = isDecided(session.current_step);
+              return (
+                <li key={session.id} className="group relative">
+                  <button
+                    type="button"
                     onClick={() => onLoadSession(session)}
+                    className="surface block w-full p-5 pr-16 text-left transition-all hover:-translate-y-0.5 hover:border-accent/40 hover:shadow-raised sm:pr-24"
                   >
-                    <CardHeader className="pb-2">
-                      <div className="flex items-start justify-between">
-                        <div className="flex-1 min-w-0">
-                          <CardTitle className="text-base font-medium truncate pr-4">
-                            {session.title}
-                          </CardTitle>
-                          <CardDescription className="flex items-center gap-2 mt-1">
-                            <Clock className="w-3 h-3" />
-                            {formatDistanceToNow(new Date(session.updated_at), { addSuffix: true })}
-                            <span className="text-xs px-2 py-0.5 rounded-full bg-muted">
-                              {stepLabels[session.current_step] || session.current_step}
-                            </span>
-                          </CardDescription>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="opacity-0 group-hover:opacity-100 transition-opacity"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              onDeleteSession(session.id);
-                            }}
-                          >
-                            <Trash2 className="w-4 h-4 text-destructive" />
-                          </Button>
-                          <ChevronRight className="w-5 h-5 text-muted-foreground" />
-                        </div>
-                      </div>
-                    </CardHeader>
-                    <CardContent className="pt-0">
-                      <p className="text-sm text-muted-foreground line-clamp-2">
-                        {session.idea}
-                      </p>
-                    </CardContent>
-                  </Card>
-                ))}
-              </div>
-            </ScrollArea>
-          )}
-        </div>
-      </div>
+                    <span className="line-clamp-2 text-[15px] font-semibold leading-snug text-foreground">{session.idea}</span>
+                    <span className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs text-muted-foreground">
+                      <span className="inline-flex items-center gap-1.5">
+                        <Clock className="h-3.5 w-3.5" aria-hidden />
+                        {formatDistanceToNow(new Date(session.updated_at), { addSuffix: true })}
+                      </span>
+                      <span
+                        className={cn(
+                          'inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold',
+                          decided ? 'bg-success/15 text-success-text' : 'bg-accent/12 text-accent-text'
+                        )}
+                      >
+                        {decided && <Check className="h-3 w-3" aria-hidden />}
+                        {stepLabels[session.current_step] || session.current_step}
+                      </span>
+                      <SessionProgress step={session.current_step} />
+                    </span>
+                    <ChevronRight className="absolute right-5 top-1/2 hidden h-5 w-5 -translate-y-1/2 text-muted-foreground transition-transform group-hover:translate-x-0.5 sm:block" aria-hidden />
+                  </button>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-label={`Delete session: ${session.title}`}
+                    className="absolute right-2 top-2 text-muted-foreground hover:bg-destructive/10 hover:text-destructive sm:right-12 sm:top-1/2 sm:-translate-y-1/2 sm:opacity-0 sm:transition-opacity sm:group-hover:opacity-100 sm:focus-visible:opacity-100"
+                    onClick={() => onDeleteSession(session.id)}
+                  >
+                    <Trash2 className="h-4 w-4" aria-hidden />
+                  </Button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
     </div>
   );
 }

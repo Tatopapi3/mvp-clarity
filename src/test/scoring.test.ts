@@ -87,3 +87,33 @@ describe("scoring", () => {
     expect(() => scoreLane(broken)).not.toThrow();
   });
 });
+
+
+describe("criterionBreakdown and laneHighlights", () => {
+  const r = (level: "low" | "medium" | "high") => ({ level, explanation: "" });
+  const t = { laneId: "a", userUrgency: r("high"), easeOfValidation: r("medium"), scopeDiscipline: r("low"), differentiation: r("high"), founderLeverage: r("low") };
+
+  it("breaks the total into per-criterion points that add up to the lane score", async () => {
+    const { criterionBreakdown, scoreLane, DEFAULT_WEIGHTS } = await import("@/lib/scoring");
+    const weights = { ...DEFAULT_WEIGHTS, userUrgency: 5, founderLeverage: 1 };
+    const parts = criterionBreakdown(t, weights);
+    expect(parts.map((p) => p.key)).toEqual(["userUrgency", "easeOfValidation", "scopeDiscipline", "differentiation", "founderLeverage"]);
+    expect(parts.reduce((n, p) => n + p.points, 0)).toBe(scoreLane(t, weights).total);
+    expect(parts.reduce((n, p) => n + p.max, 0)).toBe(scoreLane(t, weights).max);
+    expect(parts[0]).toEqual({ key: "userUrgency", points: 15, max: 15 });
+  });
+
+  it("lists the strongest and weakest criteria, most important first", async () => {
+    const { laneHighlights, DEFAULT_WEIGHTS } = await import("@/lib/scoring");
+    expect(laneHighlights(t)).toEqual({ strengths: ["userUrgency", "differentiation"], risks: ["scopeDiscipline", "founderLeverage"] });
+    const h = laneHighlights(t, { ...DEFAULT_WEIGHTS, differentiation: 5, founderLeverage: 5 });
+    expect(h.strengths).toEqual(["differentiation", "userUrgency"]);
+    expect(h.risks).toEqual(["founderLeverage", "scopeDiscipline"]);
+  });
+
+  it("returns nothing when nothing is rated that way", async () => {
+    const { laneHighlights } = await import("@/lib/scoring");
+    const flat = { ...t, userUrgency: r("medium"), differentiation: r("medium"), scopeDiscipline: r("medium"), founderLeverage: r("medium") };
+    expect(laneHighlights(flat)).toEqual({ strengths: [], risks: [] });
+  });
+});

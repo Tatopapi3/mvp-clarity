@@ -71,3 +71,39 @@ export function rankLanes(tradeoffs: LaneTradeoffs[], weights: Weights = DEFAULT
 export function getRecommendedLaneId(tradeoffs: LaneTradeoffs[], weights: Weights = DEFAULT_WEIGHTS): string {
   return rankLanes(tradeoffs, weights)[0]?.laneId ?? "";
 }
+
+export interface CriterionPoints {
+  key: CriterionKey;
+  /** rating points x weight */
+  points: number;
+  /** best possible for this criterion at this weight */
+  max: number;
+}
+
+/** How each criterion contributes to a lane's total (drives the segmented score bars). Sums to scoreLane().total. */
+export function criterionBreakdown(t: LaneTradeoffs, weights: Weights = DEFAULT_WEIGHTS): CriterionPoints[] {
+  const w = normalizeWeights(weights);
+  return CRITERIA.map(({ key }) => ({
+    key,
+    points: (LEVEL_POINTS[t[key]?.level] ?? LEVEL_POINTS.low) * w[key],
+    max: LEVEL_POINTS.high * w[key],
+  }));
+}
+
+export interface LaneHighlights {
+  /** Up to two criteria rated "high", the ones you weighted most first. */
+  strengths: CriterionKey[];
+  /** Up to two criteria rated "low", the ones you weighted most first. */
+  risks: CriterionKey[];
+}
+
+export function laneHighlights(t: LaneTradeoffs, weights: Weights = DEFAULT_WEIGHTS): LaneHighlights {
+  const w = normalizeWeights(weights);
+  const pick = (level: TradeoffRating["level"]) =>
+    CRITERIA.map((c, i) => ({ key: c.key, i }))
+      .filter(({ key }) => t[key]?.level === level)
+      .sort((a, b) => w[b.key] - w[a.key] || a.i - b.i)
+      .slice(0, 2)
+      .map((x) => x.key);
+  return { strengths: pick("high"), risks: pick("low") };
+}

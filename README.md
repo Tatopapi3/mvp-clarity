@@ -11,6 +11,30 @@
 
 > **Live demo: not published yet.** The app needs a sign-in and a deployed backend; there is no public URL to link. Run it locally with the steps below.
 
+## Screenshots
+
+| Sign in | Your sessions |
+| --- | --- |
+| ![Sign in with the product pitch](docs/screenshots/01-sign-in.png) | ![Saved sessions with progress](docs/screenshots/02-sessions.png) |
+
+| Compare: weighted score per lane | Decide: the recommendation |
+| --- | --- |
+| ![Segmented score bars and the criteria table](docs/screenshots/03-compare-scoreboard.png) | ![Recommended lane with score ring, strengths and watch-outs](docs/screenshots/04-recommendation.png) |
+
+| Commit: your one-page decision | On a phone, dark theme |
+| --- | --- |
+| ![The commitment, led by the one-action MVP](docs/screenshots/05-commitment.png) | ![Compare screen on a 390px phone in dark mode](docs/screenshots/06-mobile-dark-compare.png) |
+
+The screenshots are taken from the real app with a mocked backend (sample data), at 1280px and 390px.
+
+## Design and accessibility
+
+- **Design system**: colour, radius, shadow and type-scale tokens in `src/index.css` (light and dark), one gradient accent, and a labelled step indicator across the guided flow. Violet text uses a darker `accent-text` token so it passes contrast in both themes.
+- **Dark and light theme**: toggle in the header, remembers your choice, follows the system setting by default, no flash on load.
+- **Scores you can read**: every lane gets a segmented bar where each colour is one criterion's contribution (rating x how much it matters to you), so you can see why a lane leads. Ratings always show the word as well as colour, and their reasoning opens by click, tap or keyboard (it used to be hover-only).
+- **Phones**: the trade-off comparison becomes one card per lane (all three visible, with the reasoning inline) instead of a table that scrolled sideways.
+- **Accessibility**: keyboard-operable cards and controls, visible focus rings, skip link, landmarks, live regions for loading, and `prefers-reduced-motion` support. An ad hoc axe-core run (WCAG 2.0/2.1/2.2 A and AA plus best-practice rules) over every screen, in light and dark, at 1280px and 390px, reported 0 violations.
+
 ## The problem
 
 Non-technical founders rarely fail for lack of ideas; they fail by trying to build everything at once. MVP Clarity forces the choice: it makes you compare *different* ways of solving the problem, shows the trade-offs honestly, and makes you commit to one narrow bet (and to what you will leave out) before any code is written.
@@ -104,6 +128,9 @@ Scripts: `npm run build`, `npm run preview`, `npm test` (vitest), `npm run lint`
 src/
   pages/Index.tsx            the step machine: landing → idea → lanes → trade-offs → recommendation → commitment → slides → spec
   components/screens/        one component per step, plus AuthScreen and SessionsListScreen
+  components/layout/         app shell, labelled stepper, screen frame, auth layout
+  components/visual/         score board (segmented bars), score ring, rating meter, illustrations
+  lib/theme.tsx              light / dark / system theme (helpers in theme-core.ts)
   contexts/AuthContext.tsx   sign up / sign in / sign out
   hooks/use-mvp-sessions.ts  create, load, update, delete saved sessions
   lib/api.ts                 client for the generate-mvp function
@@ -133,7 +160,7 @@ The repository's GitHub Pages site serves the unbuilt `index.html` and renders b
 - Not deployed publicly yet (see above); the steps in Deploying are ready but not yet run.
 - The rate limiters are in memory per edge instance, so they are a speed bump, not a hard quota; a shared store would fix that.
 - Criterion weights are remembered per browser, not saved with each session.
-- Component test coverage is focused on the scoring and weights UI; the other screens and the edge functions' AI calls are not covered by automated tests.
+- Tests cover the scoring and weights, the redirect validator, the theme, the stepper, the score board and the recommendation flow (40 tests). The other screens and the edge functions' AI calls are not covered by automated tests, and there are no end-to-end tests: the screenshots and the axe run above were done ad hoc with Playwright and a mocked backend.
 - `npm run lint` reports 8 `react-refresh` warnings from generated shadcn/ui files (no errors).
 - Email + password only (no social login).
 
