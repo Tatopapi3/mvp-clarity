@@ -69,6 +69,21 @@ export function useMVPSessions() {
     }
   }, [store, currentSessionId, fetchSessions]);
 
+  const clearSessions = useCallback(async (): Promise<boolean> => {
+    if (!store) return false;
+    try {
+      for (const s of await store.list()) await store.remove(s.id);
+      setCurrentSessionId(null);
+      await fetchSessions();
+      toast.success('Saved work cleared');
+      return true;
+    } catch (error) {
+      console.error('Error clearing sessions:', error);
+      toast.error('Failed to clear saved work');
+      return false;
+    }
+  }, [store, fetchSessions]);
+
   const loadSession = useCallback((session: MVPSession): SessionState => ({
     idea: session.idea,
     currentStep: session.current_step as AppStep,
@@ -86,5 +101,5 @@ export function useMVPSessions() {
     fetchSessions();
   }, [fetchSessions]);
 
-  return { sessions, currentSessionId, setCurrentSessionId, isLoading, fetchSessions, createSession, updateSession, deleteSession, loadSession, getSession };
+  return { sessions, currentSessionId, setCurrentSessionId, isLoading, fetchSessions, createSession, updateSession, deleteSession, clearSessions, loadSession, getSession };
 }

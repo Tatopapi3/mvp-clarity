@@ -2,7 +2,20 @@ import { Button } from '@/components/ui/button';
 import { CommitmentOutput } from '@/types/mvp';
 import { LoadingOverlay } from '@/components/ui/loading-spinner';
 import { ScreenFrame } from '@/components/layout/ScreenFrame';
-import { Users, AlertCircle, Zap, XCircle, AlertTriangle, ArrowRight, FileText, Presentation, RefreshCw, Check } from 'lucide-react';
+import { buildCommitmentMarkdown, commitmentFilename } from '@/lib/commitment-export';
+import { Users, AlertCircle, Zap, XCircle, AlertTriangle, ArrowRight, FileText, Presentation, RefreshCw, Check, Download, Printer } from 'lucide-react';
+
+function downloadCommitment(commitment: CommitmentOutput, idea?: string) {
+  const blob = new Blob([buildCommitmentMarkdown(commitment, idea)], { type: 'text/markdown;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = commitmentFilename();
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
 
 interface CommitmentOutputScreenProps {
   commitment: CommitmentOutput;
@@ -12,6 +25,8 @@ interface CommitmentOutputScreenProps {
   /** Home now lives in the app header (the brand); kept so existing callers still type-check. */
   onHome?: () => void;
   isLoading?: boolean;
+  /** The original idea, included at the top of the downloaded commitment. */
+  idea?: string;
 }
 
 export function CommitmentOutputScreen({
@@ -20,6 +35,7 @@ export function CommitmentOutputScreen({
   onCreateSlides,
   onStartOver,
   isLoading = false,
+  idea,
 }: CommitmentOutputScreenProps) {
   return (
     <>
@@ -98,7 +114,17 @@ export function CommitmentOutputScreen({
           </div>
 
           {/* Actions */}
-          <div className="space-y-3 pt-4">
+          <div className="space-y-3 pt-4 print:hidden">
+            <div className="grid gap-3 md:grid-cols-2">
+              <Button variant="outline" size="lg" onClick={() => downloadCommitment(commitment, idea)} className="w-full rounded-2xl">
+                <Download aria-hidden />
+                Download my commitment
+              </Button>
+              <Button variant="outline" size="lg" onClick={() => window.print()} className="w-full rounded-2xl">
+                <Printer aria-hidden />
+                Print this page
+              </Button>
+            </div>
             <div className="grid gap-3 md:grid-cols-2">
               <Button variant="hero" onClick={onGenerateSpec} disabled={isLoading} className="w-full !py-5">
                 <FileText aria-hidden />

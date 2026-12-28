@@ -19,8 +19,9 @@ interface Commitment { targetUser: string; coreProblem: string; oneActionMVP: st
 
 export function cleanString(input: unknown, max: number, field = "value"): string {
   if (typeof input !== "string") throw new ValidationError(`${field} must be a string`);
-  // drop control characters (keep newline/tab as spaces), trim, clamp
-  const out = input.replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, "").trim().slice(0, max).trim();
+  // drop control characters (keeping tab, newline and carriage return), trim, clamp
+  const stripped = Array.from(input).filter((ch) => { const c = ch.charCodeAt(0); return c === 9 || c === 10 || c === 13 || (c > 31 && c !== 127); }).join("");
+  const out = stripped.trim().slice(0, max).trim();
   if (!out) throw new ValidationError(`${field} cannot be empty`);
   return out;
 }
