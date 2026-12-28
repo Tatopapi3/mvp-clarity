@@ -1,10 +1,22 @@
-import { Plus, Trash2, Clock, ChevronRight, Check, ArrowRight } from 'lucide-react';
+import { Plus, Trash2, Clock, ChevronRight, Check, ArrowRight, Sparkles } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
 import { Button } from '@/components/ui/button';
 import { MVPSession } from '@/hooks/use-mvp-sessions';
 import { EmptyStackArt } from '@/components/visual/Illustrations';
 import { FLOW_STEPS, stepNumber } from '@/components/layout/flow';
 import { cn } from '@/lib/utils';
+import type { SampleIdea } from '@/data/samples';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '@/components/ui/alert-dialog';
 
 interface SessionsListScreenProps {
   sessions: MVPSession[];
@@ -14,6 +26,11 @@ interface SessionsListScreenProps {
   onDeleteSession: (sessionId: string) => void;
   /** Sign out now lives in the app header; kept so existing callers still type-check. */
   onSignOut?: () => void;
+  /** Demo mode: a landing with a clear "Try the demo" start and ready-made examples. */
+  demo?: boolean;
+  samples?: SampleIdea[];
+  onStartSample?: (sample: SampleIdea) => void;
+  onClearAll?: () => void;
 }
 
 const stepLabels: Record<string, string> = {
@@ -57,14 +74,20 @@ export function SessionsListScreen({
   onNewSession,
   onLoadSession,
   onDeleteSession,
+  demo = false,
+  samples = [],
+  onStartSample,
+  onClearAll,
 }: SessionsListScreenProps) {
   return (
     <div className="mx-auto w-full max-w-3xl px-4 pb-24 pt-8 sm:px-6 sm:pt-12 animate-fade-in">
       <header>
-        <p className="t-eyebrow mb-3">Your workspace</p>
-        <h1 className="t-headline">Your MVP decisions</h1>
+        <p className="t-eyebrow mb-3">{demo ? 'Free demo · no sign-up' : 'Your workspace'}</p>
+        <h1 className="t-headline">{demo ? 'Decide what to build first' : 'Your MVP decisions'}</h1>
         <p className="t-lead mt-3 max-w-xl text-muted-foreground">
-          Every idea you scope is saved here. Pick one up where you left off, or start a fresh decision.
+          {demo
+            ? 'Turn one rough idea into three possible MVPs, compare them with your own priorities, and leave with a one-page commitment.'
+            : 'Every idea you scope is saved here. Pick one up where you left off, or start a fresh decision.'}
         </p>
       </header>
 
@@ -79,13 +102,42 @@ export function SessionsListScreen({
             <Plus className="h-6 w-6" aria-hidden />
           </span>
           <span>
-            <span className="block text-lg font-extrabold tracking-tight">Start New MVP Decision</span>
-            <span className="mt-0.5 block text-sm text-white/90">One sentence in, a committed MVP out.</span>
+            <span className="block text-lg font-extrabold tracking-tight">{demo ? 'Try the demo' : 'Start New MVP Decision'}</span>
+            <span className="mt-0.5 block text-sm text-white/90">{demo ? 'Type your own idea. One sentence in, a committed MVP out.' : 'One sentence in, a committed MVP out.'}</span>
           </span>
         </span>
         <ArrowRight className="hidden h-5 w-5 shrink-0 transition-transform group-hover:translate-x-1 sm:block" aria-hidden />
       </button>
 
+      {demo && samples.length > 0 && (
+        <section className="mt-10" aria-labelledby="samples-title">
+          <h2 id="samples-title" className="t-label mb-3 flex items-center gap-2">
+            <Sparkles className="h-3.5 w-3.5" aria-hidden /> Or start from an example
+          </h2>
+          <ul className="grid gap-3 sm:grid-cols-3">
+            {samples.map((sample) => (
+              <li key={sample.id}>
+                <button
+                  type="button"
+                  onClick={() => onStartSample?.(sample)}
+                  className="surface group flex h-full w-full flex-col p-5 text-left transition-all hover:-translate-y-0.5 hover:border-accent/40 hover:shadow-raised"
+                >
+                  <span aria-hidden className="text-2xl">{sample.emoji}</span>
+                  <span className="mt-3 text-[15px] font-bold leading-snug text-foreground">{sample.label}</span>
+                  <span className="mt-1.5 flex-1 text-sm text-muted-foreground">{sample.blurb}</span>
+                  <span className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-accent-text">
+                    Use this example
+                    <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden />
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {/* While there is nothing saved yet, the demo landing is the examples above; the empty state is for signed-in use. */}
+      {(!demo || isLoading || sessions.length > 0) && (
       <section className="mt-12" aria-labelledby="recent-title">
         <div className="mb-4 flex items-baseline justify-between">
           <h2 id="recent-title" className="t-title">Recent sessions</h2>
@@ -154,7 +206,31 @@ export function SessionsListScreen({
             })}
           </ul>
         )}
+        {demo && onClearAll && sessions.length > 0 && (
+          <div className="mt-6 flex justify-end">
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-destructive">
+                  <Trash2 aria-hidden /> Clear saved work
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Clear everything saved in this browser?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    This deletes all of your demo decisions from this browser. It can&apos;t be undone.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Keep my work</AlertDialogCancel>
+                  <AlertDialogAction onClick={onClearAll}>Clear it</AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          </div>
+        )}
       </section>
+      )}
     </div>
   );
 }

@@ -12,6 +12,10 @@ interface IdeaInputScreenProps {
   onHome?: () => void;
   initialIdea?: string;
   isLoading?: boolean;
+  /** Example ideas shown under the box. Defaults to the signed-in app's examples. */
+  examples?: string[];
+  /** Back link text. */
+  backLabel?: string;
 }
 
 const EXAMPLES = [
@@ -22,7 +26,7 @@ const EXAMPLES = [
 
 const MAX = 280;
 
-export function IdeaInputScreen({ onContinue, onBack, initialIdea = '', isLoading = false }: IdeaInputScreenProps) {
+export function IdeaInputScreen({ onContinue, onBack, initialIdea = '', isLoading = false, examples = EXAMPLES, backLabel = 'Back to sessions' }: IdeaInputScreenProps) {
   const [idea, setIdea] = useState(initialIdea);
 
   const handleSubmit = () => {
@@ -37,7 +41,7 @@ export function IdeaInputScreen({ onContinue, onBack, initialIdea = '', isLoadin
       <ScreenFrame
         step={1}
         onBack={onBack}
-        backLabel="Back to sessions"
+        backLabel={backLabel}
         eyebrow="Step 1 · Your idea"
         title={
           <>
@@ -77,7 +81,7 @@ export function IdeaInputScreen({ onContinue, onBack, initialIdea = '', isLoadin
             <Lightbulb className="h-3.5 w-3.5" aria-hidden /> Need a spark? Try one
           </h2>
           <ul className="flex flex-col gap-2">
-            {EXAMPLES.map((ex) => (
+            {examples.map((ex) => (
               <li key={ex}>
                 <button
                   type="button"

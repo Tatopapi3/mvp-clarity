@@ -12,6 +12,9 @@ import { toast } from 'sonner';
 import { useAuth } from '@/contexts/AuthContext';
 import { useMVPSessions, MVPSession } from '@/hooks/use-mvp-sessions';
 import { useCriterionWeights } from '@/hooks/use-criterion-weights';
+import { AUTH_ENABLED, DEMO_MODE } from '@/lib/config';
+import { onAiStatus } from '@/lib/ai-status';
+import { SAMPLES, type SampleIdea } from '@/data/samples';
 
 import { AuthScreen } from '@/components/screens/AuthScreen';
 import { SessionsListScreen } from '@/components/screens/SessionsListScreen';
@@ -43,7 +46,16 @@ const Index = () => {
   const [state, setState] = useState<AppState>(initialState);
   const [spec, setSpec] = useState('');
   const [isLoading, setIsLoading] = useState(false);
-  
+  const [aiNote, setAiNote] = useState('');
+
+  // Demo: tell the visitor when a built-in sample answer was used instead of the AI.
+  useEffect(() => {
+    if (!DEMO_MODE) return;
+    return onAiStatus((status) =>
+      setAiNote(status === 'fallback' ? 'AI is limited right now, so this step shows a built-in sample analysis.' : '')
+    );
+  }, []);
+
   const {
     sessions,
     currentSessionId,
@@ -52,6 +64,7 @@ const Index = () => {
     createSession,
     updateSession,
     deleteSession,
+    clearSessions,
     loadSession,
     getSession,
     fetchSessions,
@@ -252,6 +265,7 @@ const Index = () => {
   const handleStartOver = useCallback(() => {
     setState(initialState);
     setSpec('');
+    setAiNote('');
     setCurrentSessionId(null);
   }, [setCurrentSessionId]);
 
@@ -267,8 +281,16 @@ const Index = () => {
     }
   }, [setStep, handleStartOver, currentSessionId, updateSession]);
 
-  // Show loading spinner while checking auth
-  if (authLoading) {
+  // Demo: start straight from a built-in example (no AI needed)
+  const handleStartSample = (sample: SampleIdea) => {
+    setAiNote('');
+    setCurrentSessionId(null);
+    setSpec('');
+    void handleIdeaSubmit(sample.idea);
+  };
+
+  // Show loading spinner while checking auth (only when accounts are switched on)
+  if (AUTH_ENABLED && authLoading) {
     return (
       <div className="flex min-h-screen items-center justify-center" role="status" aria-live="polite">
         <div className="flex flex-col items-center gap-4">
@@ -280,7 +302,7 @@ const Index = () => {
   }
 
   // Show auth screen if not logged in
-  if (!user || !session) {
+  if (AUTH_ENABLED && (!user || !session)) {
     return <AuthScreen />;
   }
 
@@ -295,6 +317,10 @@ const Index = () => {
           onLoadSession={handleLoadSession}
           onDeleteSession={deleteSession}
           onSignOut={handleSignOut}
+          demo={DEMO_MODE}
+          samples={SAMPLES}
+          onStartSample={handleStartSample}
+          onClearAll={clearSessions}
         />
       );
     }
@@ -308,6 +334,7 @@ const Index = () => {
             onHome={handleStartOver}
             initialIdea={state.idea}
             isLoading={isLoading}
+            {...(DEMO_MODE ? { examples: SAMPLES.map((s) => s.idea), backLabel: 'Back to start' } : {})}
           />
         );
       
@@ -359,6 +386,7 @@ const Index = () => {
             onStartOver={handleStartOver}
             onHome={handleStartOver}
             isLoading={isLoading}
+            idea={state.idea}
           />
         ) : null;
       
@@ -389,13 +417,24 @@ const Index = () => {
             onLoadSession={handleLoadSession}
             onDeleteSession={deleteSession}
             onSignOut={handleSignOut}
+            demo={DEMO_MODE}
+            samples={SAMPLES}
+            onStartSample={handleStartSample}
+            onClearAll={clearSessions}
           />
         );
     }
   };
 
   return (
-    <AppShell onHome={handleStartOver} onSignOut={handleSignOut} userLabel={user.email ?? undefined}>
+    <AppShell
+      onHome={handleStartOver}
+      onSignOut={AUTH_ENABLED ? handleSignOut : undefined}
+      userLabel={AUTH_ENABLED ? user?.email ?? undefined : undefined}
+      demo={DEMO_MODE}
+      onStartOver={handleStartOver}
+      demoNote={aiNote || undefined}
+    >
       {renderScreen()}
     </AppShell>
   );
