@@ -9,9 +9,31 @@
 ![Claude](https://img.shields.io/badge/Claude-d97757?style=flat-square)
 ![shadcn/ui](https://img.shields.io/badge/shadcn%2Fui-000?style=flat-square)
 
-> **Live demo: not published yet.** The app needs a sign-in and a deployed backend; there is no public URL to link. Run it locally with the steps below.
+> **Live demo: [mvp-clarity.vercel.app](https://mvp-clarity.vercel.app)**. No sign-in: it opens straight into the flow.
+
+## Demo mode (no login)
+
+For now the app runs as a **no-login demo**. You land on a page with a clear *Try the demo* button and three ready-made examples (a pet-sitting marketplace, a habit tracker for students and a local-farm CSA box), and you go through every step: lanes, weighted comparison, recommendation and a one-page commitment you can **download as markdown** or print.
+
+- **Your work stays in this browser** (localStorage, versioned key, at most 20 saved sessions, corrupt data is ignored). A header badge and a banner say so, and **Start over** resets the flow. *Clear saved work* deletes everything.
+- **AI is optional.** Picking an example uses precomputed, realistic results, so the whole flow works with zero AI. If you type your own idea, the app calls the serverless function `/api/generate-mvp`; if that has no key, is rate limited, is slow or returns something unusable, the app falls back to the closest built-in example and says so ("AI is limited right now, so this step shows a built-in sample analysis").
+- **Accounts are switched off, not removed.** All the sign-in, password-reset and Supabase persistence code is still here behind one build-time flag, `VITE_AUTH_ENABLED` (default off). Turning it on restores the signed-in behaviour (see *Real mode* below). `/auth` and `/reset-password` just open the demo while the flag is off.
 
 ## Screenshots
+
+| Demo landing: no sign-in | When AI is unavailable: built-in sample analysis |
+| --- | --- |
+| ![Demo landing with Try the demo and three examples](docs/screenshots/10-demo-landing.png) | ![Banner explaining a built-in sample analysis is shown](docs/screenshots/13-demo-ai-fallback.png) |
+
+| Compare with your own weights | Your one-page commitment (download or print) |
+| --- | --- |
+| ![Compare screen in demo mode](docs/screenshots/11-demo-compare.png) | ![Commitment screen with download button](docs/screenshots/12-demo-commitment.png) |
+
+| Demo on a phone, dark theme |
+| --- |
+| ![Demo landing on a 390px phone in dark mode](docs/screenshots/14-demo-mobile-dark.png) |
+
+With accounts switched on (`VITE_AUTH_ENABLED=true`):
 
 | Sign in | Your sessions |
 | --- | --- |
@@ -25,7 +47,7 @@
 | --- | --- |
 | ![The commitment, led by the one-action MVP](docs/screenshots/05-commitment.png) | ![Compare screen on a 390px phone in dark mode](docs/screenshots/06-mobile-dark-compare.png) |
 
-The screenshots are taken from the real app with a mocked backend (sample data), at 1280px and 390px.
+The demo screenshots (10 to 14) come from the built demo with Playwright, at 1280px and 390px; the AI-fallback one has `/api/generate-mvp` answering 503. The older ones (01 to 06) use a mocked backend with sample data.
 
 ## Design and accessibility
 
@@ -49,9 +71,24 @@ Non-technical founders rarely fail for lack of ideas; they fail by trying to bui
 6. **Slides**: six pitch slides generated from the commitment, with a slide viewer.
 7. **Spec**: a one-page shareable specification, copy to clipboard or download as `mvp-specification.md`.
 
-Every session is saved to your account, so you can leave and resume from the sessions list, or delete a session.
+In the demo every session is saved in this browser; with accounts on, it is saved to your account. Either way you can leave and resume from the sessions list, or delete a session.
 
 ## Architecture
+
+**Demo (default)**
+
+```
+React SPA (Vite) ── localStorage adapter (sessions)
+        │
+        └─ POST /api/generate-mvp ──► Vercel serverless function ──► Anthropic Messages API
+              (503 / 429 / error → built-in sample results, so the flow never dead-ends)
+```
+
+- **Storage adapter** (`src/lib/session-store/`): one interface (`list`, `create`, `update`, `remove`) with two implementations: `local.ts` (demo) and `supabase.ts` (accounts on). `selectSessionStore` picks one from the flag and the signed-in user, so the screens never know which they use.
+- **`api/generate-mvp.ts`** (Node runtime) and **`api/_validate.ts`** (pure: input validation and clamping, prompts, tool schemas, output shape checks). The key is read only from the environment. Requests are validated and clamped (idea up to 2,000 characters, fields up to 500, 1 to 5 lanes) and limited to 30 per IP per hour. **That limiter is in memory per serverless instance, so it is a speed bump, not a hard quota.** `vercel.json` keeps `/api/*` out of the SPA rewrite.
+- **Samples** (`src/data/samples.ts`) hold three ideas with three lanes each, ratings for all five criteria with reasons, and a commitment per lane. The sample winners depend on the weights (for the pet-sitting and habit examples, raising urgency and validation flips the recommendation).
+
+**Real mode (`VITE_AUTH_ENABLED=true`)**
 
 ```
 React SPA (Vite) ──────────────► Supabase
@@ -76,14 +113,16 @@ Originally scaffolded with [Lovable](https://lovable.dev) and extended by hand (
 
 ## Getting started
 
-Requires Node.js 18+ and a Supabase project (or access to the existing one).
+Requires Node.js 18+. The demo needs nothing else. (Real mode also needs a Supabase project.)
 
 ```bash
 git clone https://github.com/Tatopapi3/mvp-clarity.git
 cd mvp-clarity
 npm ci               # npm is the only package manager (package-lock.json)
-npm run dev          # http://localhost:8080 (see vite.config.ts)
+npm run dev          # http://localhost:8080, in demo mode (samples; /api is not served by Vite)
 ```
+
+To try the serverless function locally, run `npx vercel dev` with `ANTHROPIC_API_KEY` set in your shell; otherwise typed ideas fall back to the samples.
 
 The frontend reads its Supabase connection from `.env`, which is committed with the project's public URL and publishable (anon) key. These are designed to be exposed in a browser bundle; security comes from Row Level Security, not from hiding them. To point the app at your own Supabase project, replace the three values.
 
@@ -99,11 +138,18 @@ supabase functions deploy generate-mvp send-password-reset
 
 Scripts: `npm run build`, `npm run preview`, `npm test` (vitest), `npm run lint`. CI (`.github/workflows/ci.yml`) runs `npm ci`, lint, test and build on every push and pull request.
 
-**Tests** cover the weighted scoring (equal weights reproduce the old sum, clamping, ties), the password-reset redirect validator (look-alike hosts, open-redirect tricks, wildcards, credentials) and the weights UI.
 
 ## Configuration
 
-**Frontend (`.env`)**
+**Demo (Vercel project settings)**
+
+| Name | Where | Purpose |
+| --- | --- | --- |
+| `ANTHROPIC_API_KEY` | Vercel env var (server only) | Lets `/api/generate-mvp` call Claude for typed ideas. **Without it the demo still works** and uses the built-in samples. Never commit it; it is read only from the environment. |
+| `ANTHROPIC_MODEL` | Vercel env var (optional) | Overrides the default model `claude-sonnet-5-5`. |
+| `VITE_AUTH_ENABLED` | Build-time (optional) | `true` / `1` / `yes` / `on` turns accounts back on. Anything else, or unset, means demo mode. |
+
+**Real mode: frontend (`.env`)**
 
 | Name | Purpose |
 | --- | --- |
@@ -122,9 +168,22 @@ Scripts: `npm run build`, `npm run preview`, `npm test` (vitest), `npm run lint`
 | `ALLOWED_REDIRECT_ORIGINS` | send-password-reset | Comma-separated exact origins the reset link may point at, for example `https://your-site.vercel.app`. Entries must be plain `https` origins (no path, wildcard or credentials; `http` only for localhost). The first entry is the fallback; the original Lovable preview origins and any `localhost` origin are always allowed. |
 | `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY` | both | Provided automatically by Supabase. |
 
+## Real mode: what turning accounts on adds
+
+Set `VITE_AUTH_ENABLED=true` at build time (and configure Supabase as below). You then get: email and password accounts, password reset by email, sessions stored per user in Postgres with Row Level Security (instead of this browser), and AI calls going through the authenticated Supabase edge function (per-user rate limit) instead of the open demo endpoint. Nothing in the demo path is deleted to make this possible; the two modes share the same screens.
+
 ## Project structure
 
 ```
+api/
+  generate-mvp.ts            Vercel function (demo AI), in-memory per-IP limit
+  _validate.ts               pure validation, prompts, tool schemas, output checks
+src/
+  data/samples.ts            three built-in ideas with precomputed results
+  lib/config.ts              the VITE_AUTH_ENABLED flag
+  lib/session-store/         storage adapters (local for demo, Supabase for accounts)
+  lib/demo-content.ts        built-in fallbacks (neutral ratings, slides, spec)
+  lib/commitment-export.ts   "Download my commitment" markdown
 src/
   pages/Index.tsx            the step machine: landing → idea → lanes → trade-offs → recommendation → commitment → slides → spec
   components/screens/        one component per step, plus AuthScreen and SessionsListScreen
@@ -146,9 +205,13 @@ supabase/
 
 ## Deploying
 
-The Vite build (`npm run build`) outputs a static site in `dist/`. `vercel.json` is included (Vite build plus an SPA rewrite so client routes such as `/reset-password` load). To publish on Vercel:
+The Vite build (`npm run build`) outputs a static site in `dist/`, and `api/generate-mvp.ts` deploys as a serverless function. `vercel.json` is included (Vite build, an SPA rewrite that leaves `/api/*` alone, and a 30 second limit for the function).
 
-1. Import the repository in Vercel and set the frontend environment variables `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` and `VITE_SUPABASE_PROJECT_ID` (see `.env.example`).
+**Demo (what is live):** import the repository in Vercel and deploy. That is all it needs. Optionally set `ANTHROPIC_API_KEY` (and `ANTHROPIC_MODEL`) in the project's environment variables to enable live AI for typed ideas; redeploy after setting them.
+
+**Real mode:** to publish with accounts on instead:
+
+1. Set `VITE_AUTH_ENABLED=true` and the frontend environment variables `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` and `VITE_SUPABASE_PROJECT_ID` (see `.env.example`).
 2. Set the edge function secrets in Supabase (`supabase secrets set ...`): `ANTHROPIC_API_KEY` and `RESEND_API_KEY`, and **`ALLOWED_REDIRECT_ORIGINS=https://your-site.vercel.app`** so password-reset emails link back to your site instead of the old Lovable preview origin.
 3. In Supabase Auth settings, add your site URL and `https://your-site.vercel.app/reset-password` to the allowed redirect URLs.
 4. Deploy the functions (`supabase functions deploy generate-mvp send-password-reset`).
@@ -157,10 +220,11 @@ The repository's GitHub Pages site serves the unbuilt `index.html` and renders b
 
 ## Known limitations
 
-- Not deployed publicly yet (see above); the steps in Deploying are ready but not yet run.
-- The rate limiters are in memory per edge instance, so they are a speed bump, not a hard quota; a shared store would fix that.
+- The rate limiters (demo function and edge function) are in memory per instance, so they are a speed bump, not a hard quota; a shared store such as Vercel KV would fix that.
+- Demo data lives only in one browser: clearing site data or switching device loses it, and there is no sync.
+- Typed ideas without a configured API key get the closest built-in example, not an analysis of the typed idea.
 - Criterion weights are remembered per browser, not saved with each session.
-- Tests cover the scoring and weights, the redirect validator, the theme, the stepper, the score board and the recommendation flow (40 tests). The other screens and the edge functions' AI calls are not covered by automated tests, and there are no end-to-end tests: the screenshots and the axe run above were done ad hoc with Playwright and a mocked backend.
+- Tests (vitest, 103 tests) cover scoring and weights, the redirect validator, the theme and visuals, the local storage adapter and adapter selection, the auth flag, the sample data, the demo API validator and handler, the AI client fallbacks and the demo landing. The Supabase edge functions' AI calls are not covered, and there are no committed end-to-end tests: the browser run (landing, example, every step, download, reload, AI mocked, API 503, axe) was done ad hoc with Playwright.
 - `npm run lint` reports 8 `react-refresh` warnings from generated shadcn/ui files (no errors).
 - Email + password only (no social login).
 
